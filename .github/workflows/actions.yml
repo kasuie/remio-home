@@ -57,6 +57,8 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           file: ./Dockerfile
+          # 阿里云 ACR 不接受 OCI 空配置，用普通镜像配置封装构建来源证明。
+          outputs: type=image,oci-artifact=false
           push: ${{ github.event_name != 'workflow_dispatch' || inputs.push }}
           platforms: |
             linux/arm64
