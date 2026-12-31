@@ -1,23 +1,5 @@
-/*
- * @Author: kasuie
- * @Date: 2024-06-11 15:49:09
- * @LastEditors: kasuie
- * @LastEditTime: 2024-06-21 21:57:20
- * @Description:
- */
-"use client";
-
-import { useEffect, useState } from "react";
 import { TextUpView } from "../ui/transition/TextUpView";
-import { SubTitleConfig } from "@/config/config";
-import { clsx } from "@kasuie/utils";
-
-interface Item {
-  text: string;
-  rootAs: string | any;
-  length?: number;
-  initialDelay?: number;
-}
+import type { SubTitleConfig } from "@/config/config";
 
 export function HoriTextEffect({
   content,
@@ -25,66 +7,33 @@ export function HoriTextEffect({
   gapDelay = 0.05,
   loading,
 }: SubTitleConfig) {
-  const [h1s, setH1s] = useState<Item[]>();
-
-  const [ps, setPs] = useState<Item[]>();
-
-  const [data, setData] = useState<Item[]>();
-
-  useEffect(() => {
-    if (content) {
-      const arr: Item[] =
-        content?.split(";").map((v: string) => {
-          return {
-            text: v,
-            rootAs: "h1",
-            length: v.length,
-          };
-        }) || [];
-      if (arr?.length) setH1s(arr);
-    }
-  }, [content]);
-
-  useEffect(() => {
-    if (desc) {
-      const arr: Item[] =
-        desc?.split(";").map((v: string) => {
-          return {
-            text: v,
-            rootAs: "p",
-            length: v.length,
-          };
-        }) || [];
-      if (arr?.length) setPs(arr);
-    }
-  }, [desc]);
-
-  useEffect(() => {
-    const temp = h1s?.concat(ps || []) || [];
-    temp.reduce((prev: number, curr: Item, index: number) => {
-      temp[index].initialDelay = prev * gapDelay;
-      return (curr?.length || 0) + prev;
-    }, 0);
-    setData(temp);
-  }, [h1s, ps]);
-
+  // 文案和每行延迟都能从配置直接算出，服务端即可生成首屏内容。
+  const headings = content ? content.split(";") : [];
+  const lines = headings.concat(desc ? desc.split(";") : []);
+  // 每行紧跟上一行播完的时间，避免在渲染回调中修改共享变量。
+  const delays = [0];
+  for (let i = 1; i < lines.length; i++) {
+    delays.push(delays[i - 1] + lines[i - 1].length * gapDelay);
+  }
   return (
-    <div className="max-w-2xl z-[1] text-white">
-      {data?.map((v: Item, i: number) => {
+    <div className="relative z-[1] max-w-2xl text-home-ink">
+      {lines.map((text, index) => {
+        const heading = index < headings.length;
         return (
           <TextUpView
-            rootAs={v.rootAs}
-            className={clsx("", {
-              "mb-6 text-2xl leading-relaxed md:text-3xl md:leading-loose": v.rootAs == "h1",
-              "text-sm opacity-80 leading-relaxed": v.rootAs == "p",
-            })}
-            key={v.text}
+            key={index}
+            rootAs={heading ? "h1" : "p"}
             as="span"
-            appear={!!loading && !!gapDelay}
-            initialDelay={v.initialDelay}
+            className={
+              heading
+                ? "mb-6 text-2xl leading-relaxed md:text-3xl md:leading-loose"
+                : "text-sm leading-relaxed opacity-80"
+            }
+            appear={!!loading && loading !== "none" && !!gapDelay}
+            initialDelay={delays[index]}
             eachDelay={gapDelay}
           >
-            {v.text}
+            {text}
           </TextUpView>
         );
       })}

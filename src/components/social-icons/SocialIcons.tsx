@@ -19,6 +19,7 @@ import {
   X,
   SvgProps,
 } from "@kasuie/icon";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Avatar } from "../ui/image/Avatar";
 import { clsx, isValidUrl } from "@kasuie/utils";
@@ -56,9 +57,9 @@ export const SocialIcons = ({
     x: (props: SvgProps) => <X {...props} />,
   };
 
-  const renderIcon = (key: any, color?: string, size: number = 16) => {
+  const renderIcon = (key: any) => {
     if (key && Object.keys(IconsMap).includes(key)) {
-      return IconsMap[key]({ color, size });
+      return IconsMap[key]({ color: "currentColor", size: 18 });
     }
     return null;
   };
@@ -81,11 +82,12 @@ export const SocialIcons = ({
               as="li"
             >
               <Link
-                key={index}
+                style={{ "--social-color": v.color || undefined } as CSSProperties}
+                aria-label={v.title}
                 href={v?.url || ""}
                 target="_blank"
                 className={clsx(
-                  "group relative flex h-9 w-9 flex-shrink-0 flex-grow-0 cursor-pointer items-center justify-center rounded-full bg-white/60 text-center text-[#3f345f] shadow-[0_5px_25px_#5d46e826] duration-500 ease-linear before:absolute before:left-[-8px] before:top-[-8px] before:h-[calc(100%+16px)] before:w-[calc(100%+16px)] before:rounded-full before:border before:border-[#ffffff8c] before:opacity-0 hover:animate-[move_0.9s_both] hover:before:animate-[1.5s_linear_0s_normal_none_infinite_focuse] dark:bg-transparent",
+                  "mio-social group relative flex size-10 shrink-0 items-center justify-center rounded-full text-center before:absolute before:left-[-8px] before:top-[-8px] before:h-[calc(100%+16px)] before:w-[calc(100%+16px)] before:rounded-full before:border before:border-[#ffffff8c] before:opacity-0 hover:animate-[move_0.9s_both] hover:before:animate-[1.5s_linear_0s_normal_none_infinite_focuse] motion-reduce:hover:animate-none motion-reduce:before:hidden",
                   {
                     "before:animate-[1.5s_linear_0s_normal_none_infinite_focuse]":
                       autoAnimate && ripple,
@@ -106,7 +108,7 @@ export const SocialIcons = ({
                     className={"rounded-full"}
                   />
                 ) : (
-                  renderIcon(v.icon, v.color)
+                  renderIcon(v.icon)
                 )}
               </Link>
             </ATransition>

@@ -9,49 +9,66 @@ import { MainEffect } from "@/components/effect/MainEffect";
 import { Settings } from "@/components/settings/Settings";
 import { Loader } from "@/components/ui/loader/Loader";
 import { Verify } from "@/components/verify/Verify";
-import { getConfig, mergeConfig, transformConfig } from "@/lib/config";
-import { toHsl } from "@kasuie/utils";
-import { Suspense } from "react";
+import { getPageConfig } from "@/lib/page-config";
+import { Encrypt } from "@/lib/utils";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { backgroundProps } from "@/layouts/content";
+import { layoutDefinitions } from "@/layouts/registry";
+import { getAppearance } from "@/config/appearance";
+import { defaultAppConfig } from "@/config/defaults";
+import { Suspense, type CSSProperties } from "react";
 
 export const revalidate = 0;
 
 export default async function Config({
   searchParams,
 }: {
-  searchParams: { [key: string]: string | string[] | undefined };
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const verify = Object.hasOwn(searchParams, "verify");
+  // 只有配置页需要验证。直接在服务端决定显示哪个表单，避免把 /config 重写到自身。
+  const password = process.env.PASSWORD;
+  if (!password) redirect("/");
+  const [query, store, appConfig] = await Promise.all([
+    searchParams,
+    cookies(),
+    getPageConfig(),
+  ]);
+  const token = store.get("accessToken")?.value;
+  const verify =
+    Object.hasOwn(query, "verify") || !token || token !== Encrypt(password);
 
-  const appConfig = await getConfig();
+  // 编辑时保留图片和轮播效果，但不自动播放主页的背景音乐。
+  const { audio, ...background } = backgroundProps(appConfig);
 
-  const { bgConfig, primaryColor } = transformConfig(appConfig);
-
-  const style: any = {
-    "--mio-foreground": "210 5.56% 92.94%",
-    "--primary-color": primaryColor,
-    "--mio-primary": toHsl(primaryColor),
-  };
+  const appearance = getAppearance(appConfig.globalStyle);
+  const style = {
+    "--primary-color":
+      appConfig.globalStyle?.primaryColor ||
+      defaultAppConfig.globalStyle.primaryColor,
+  } as CSSProperties;
 
   return (
     <Suspense
       fallback={
-        <Loader warpClass="h-screen bg-black" miao>
-          ᓚᘏᗢ猫猫正在努力加载...
-        </Loader>
+        <Loader
+          variant={appearance.loader}
+          warpClass="mio-backdrop fixed inset-0"
+        />
       }
     >
       <div
+        className="mio-editor relative z-[11] flex min-h-dvh w-full items-center justify-center dark"
         style={style}
-        className="relative z-[1] flex h-screen w-full items-center justify-center"
+        data-light-base={appearance.color === "#000000" || undefined}
       >
-        {!verify ? <Settings config={mergeConfig(appConfig)} /> : <Verify />}
+        {!verify ? (
+          <Settings config={appConfig} layouts={layoutDefinitions} />
+        ) : (
+          <Verify />
+        )}
       </div>
-      <MainEffect
-        bgArr={bgConfig.bgs}
-        mbgArr={bgConfig.mbgs}
-        bgStyle={appConfig.bgConfig?.bgStyle}
-        blur={appConfig.bgConfig?.blur || "sm"}
-      />
+      <MainEffect {...background} />
     </Suspense>
   );
 }

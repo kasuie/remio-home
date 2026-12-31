@@ -5,88 +5,89 @@
  * @LastEditTime: 2024-06-28 22:44:46
  * @Description:
  */
-import ReactDOM from "react-dom";
-import { clsx } from "@kasuie/utils";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Cross } from "@kasuie/icon";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 export function Modal({
   children,
   title,
-  visible,
   closeModal,
-  className = "",
-  warpClass = "",
-  mainClass = "",
 }: {
-  children?: React.ReactNode;
-  title?: string;
-  visible: boolean;
-  closeModal?: Function;
-  className?: string;
-  warpClass?: string;
-  mainClass?: string;
+  children?: ReactNode;
+  title: string;
+  closeModal: () => void;
 }) {
-  if (!visible) return null;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const reduceMotion = useReducedMotion();
+  const fade = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    transition: { duration: reduceMotion ? 0 : 0.22 },
+    exit: { opacity: 0, transition: { duration: reduceMotion ? 0 : 0.16 } },
+  };
 
-  // const modalVariants = {
-  //   hidden: { opacity: 0, scale: 0.5 },
-  //   visible: { opacity: 1, scale: 1 },
-  //   exit: { opacity: 0, scale: 0.5 },
-  // };
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
 
-  return ReactDOM.createPortal(
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          className={`fixed inset-0 z-30 flex items-center justify-center bg-black/10 backdrop-blur-lg backdrop-brightness-75 backdrop-saturate-150 ${warpClass}`}
-          onClick={() => {
-            closeModal?.();
-          }}
-          // initial="hidden"
-          // animate="visible"
-          // exit="exit"
-          // variants={modalVariants}
-          // transition={{ duration: 0 }}
-        >
-          <motion.div
-            className={clsx(
-              `relative z-20 h-full max-h-[60%] min-w-[95vw] max-w-[95vw] overflow-hidden rounded-xl bg-[#16181aa8] p-[5px_10px_20px_10px] shadow-[0_12px_34px_6px_#0000002e] ease-in-out md:min-w-min md:max-w-[80%] md:p-[10px_20px_30px_20px] ${className}`,
-              {
-                "scale-100": visible,
-                "!pt-10": !title,
-              }
-            )}
-            onClick={(e) => e?.stopPropagation()}
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            exit={{ scale: 0 }}
-            transition={{ duration: 0.2 }}
+    // showModal 会把弹框放到浏览器顶层，留在布局里就可以直接沿用站点主题色。
+    const { style } = document.body;
+    const overflow = style.overflow;
+    dialog.showModal();
+    style.overflow = "hidden";
+    return () => {
+      // 等退场动画结束，才把焦点和滚动交还主页。
+      dialog.close();
+      style.overflow = overflow;
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      className="mio-modal fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none items-center justify-center overflow-hidden overscroll-none border-0 bg-transparent backdrop:bg-transparent open:flex"
+      onCancel={(event) => {
+        event.preventDefault();
+        closeModal();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) closeModal();
+      }}
+    >
+      {/* 遮罩和内容原地淡入淡出。缩放或平移会让列表和文字在开关时晃动。 */}
+      <motion.div
+        aria-hidden="true"
+        className="mio-modal-shade pointer-events-none absolute inset-0"
+        {...fade}
+      />
+      <motion.div
+        className="mio-modal-panel relative flex max-h-full w-full min-w-0 max-w-[46rem] flex-col overflow-hidden rounded-3xl"
+        {...fade}
+      >
+        <header className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-4 sm:px-6 sm:pt-5">
+          <span
+            aria-hidden="true"
+            className="h-5 w-1 shrink-0 rounded-full bg-[var(--primary-color)]"
+          />
+          <h2 id={titleId} className="flex-1 truncate text-xl font-semibold">
+            {title}
+          </h2>
+          <button
+            type="button"
+            aria-label="关闭弹窗"
+            className="-mr-1 grid size-11 shrink-0 place-items-center rounded-full text-home-ink/75 transition-colors hover:text-home-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={closeModal}
           >
-            <span
-              className={
-                "absolute right-3 text-white/80 hover:text-white top-[10px] rotate-0 cursor-pointer duration-300 hover:rotate-[180deg]"
-              }
-              onClick={() => {
-                closeModal?.();
-              }}
-            >
-              <Cross size={20} />
-            </span>
-            {title ? (
-              <div className={"py-1 text-center text-2xl font-semibold"}>
-                {title}
-              </div>
-            ) : null}
-            <div
-              className={`mio-scroll max-h-full min-h-40 overflow-y-auto p-[5px] ${mainClass}`}
-            >
-              {children}
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body
+            <Cross size={18} />
+          </button>
+        </header>
+        <div className="mio-scroll min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 pt-1.5 sm:px-6 sm:pb-6">
+          {children}
+        </div>
+      </motion.div>
+    </dialog>
   );
 }

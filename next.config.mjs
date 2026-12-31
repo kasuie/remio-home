@@ -5,28 +5,38 @@
  * @LastEditTime: 2025-04-17 17:48:01
  * @Description:
  */
-/** @type {import('next').NextConfig} */
 import nextPWA from "next-pwa";
+import defaultCache from "next-pwa/cache.js";
 
 const isProd = process.env.NODE_ENV === "production";
 
 const withPWA = nextPWA({
   dest: "public",
-  register: true,
+  // next-pwa 只给 Pages Router 注入注册脚本，App Router 由 AppProviders 注册。
+  register: false,
+  runtimeCaching: [
+    {
+      // 编辑页与配置接口只读网络，避免离线时显示上一次的私有设置。
+      urlPattern: ({ url, request }) =>
+        url.pathname === "/config" ||
+        ["/api/config", "/api/file", "/api/verify"].includes(url.pathname) ||
+        request.headers.has("RSC"),
+      handler: "NetworkOnly",
+    },
+    ...defaultCache,
+  ],
   skipWaiting: true,
   disable: !isProd,
 });
 
+/** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   webpack: (config, { isServer }) => {
     if (!isServer) {
-      config.resolve.fallback = {
-        fs: false,
-      };
+      // ?core 让常用函数与按需加载的飘落特效分开打包，首屏不必解析内嵌的图片。
+      config.resolve.alias["@kasuie/utils$"] =
+        "@kasuie/utils/dist/index.mjs?core";
     }
     return config;
   },

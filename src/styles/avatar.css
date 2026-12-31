@@ -1,0 +1,72 @@
+/* 同一组波纹先密后疏。负延迟让首屏直接从扩散途中开始。 */
+.mio-ping {
+  --wave-peak: 0.14;
+  background: radial-gradient(
+    closest-side,
+    currentColor calc(100% - 1.5px),
+    transparent
+  );
+  animation: mio-ping 2.6s cubic-bezier(0.22, 0.34, 0.48, 0.95) -1.44s infinite;
+}
+
+/* 主波外缘稍浓，往里缓缓变淡，透出底下的壁纸。 */
+.mio-ping:first-child {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, currentColor 55%, transparent) 70%,
+    currentColor 94%,
+    transparent 100%
+  );
+}
+
+.mio-ping:nth-child(2) {
+  --wave-peak: 0.105;
+  animation-delay: -0.98s;
+}
+
+.mio-ping:nth-child(3) {
+  --wave-peak: 0.075;
+  animation-delay: -0.2s;
+}
+
+/* 只在起波时改变透明度曲线，缩放从头到尾连续减速。 */
+@keyframes mio-ping {
+  from {
+    transform: scale(1);
+    opacity: 0;
+  }
+  11% {
+    opacity: var(--wave-peak);
+    animation-timing-function: ease-in-out;
+  }
+  to {
+    transform: scale(var(--wave-scale));
+    opacity: 0;
+  }
+}
+
+/* 按住时藏在头像下，松开后单独散出一圈，不打断正在播放的涟漪。 */
+@media (prefers-reduced-motion: no-preference) {
+  .mio-avatar-wave::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, transparent 75%, currentColor 95%, transparent);
+    color: white;
+    transform: scale(var(--wave-scale));
+    opacity: 0;
+    transition: transform 1s ease-out, opacity 1s ease-in-out;
+  }
+
+  :where(.dark, [data-theme="dark"]) .mio-avatar-wave::after {
+    color: black;
+  }
+
+  .mio-avatar-wave:active::after {
+    transform: scale(1);
+    opacity: 0.2;
+    transition: none;
+  }
+}
