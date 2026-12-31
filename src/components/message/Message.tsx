@@ -39,7 +39,7 @@ const MessageItem = (props: MessageProps) => {
       exit={{ opacity: 0, y: -50 }}
     >
       <div
-        className="pointer-events-auto flex max-w-[80vw] items-center gap-1 break-all rounded-full border border-transparent bg-opacity-10 px-6 py-2 text-xs shadow-md"
+        className="pointer-events-auto flex max-w-[80vw] items-center gap-1 break-all rounded-full border border-transparent px-6 py-2 text-xs shadow-md"
         style={{
           backgroundColor: `rgba(var(--mio-message-${props.type}), 0.1)`,
           borderColor: `rgba(var(--mio-message-${props.type}), 0.6)`,

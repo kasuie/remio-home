@@ -6,33 +6,42 @@
  * @Description:
  */
 import { pg } from "./db";
-import { AppConfig } from "@/config/config";
-import { defaultAppConfig } from "./rules";
+import type { AppConfig } from "../config/config";
+import { defaultAppConfig } from "../config/defaults";
 
 const TableName = "app_config";
 
 export class AppConfigService {
-  private isSyncTable: boolean = false;
+  private syncing?: Promise<void>;
 
-  async initTableIfNotExists() {
-    await this.syncTable(true);
+  private async queryConfig(
+    sql: string,
+    values: unknown[]
+  ): Promise<AppConfig | null> {
+    const run = async () =>
+      (await pg.query<AppConfig>(sql, values)).rows[0] ?? null;
+    try {
+      return await run();
+    } catch (error) {
+      // 旧表缺列时，读取可能成功，直到写入新字段才会报错。补齐表结构后只重试一次。
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "42703" && code !== "42P01") throw error;
+      await this.syncTable(code === "42P01");
+      return run();
+    }
   }
 
   /**
    * 根据版本获取配置
-   * @param parse 是否parse
+   * PostgreSQL 驱动会把 JSONB 列直接转换为对象。
    * @param ver 指定版本
    * @returns
    */
-  async getConfigByVer(
-    parse: boolean = false,
-    ver: string = "latest"
-  ): Promise<AppConfig | null> {
-    const result = await pg.query(
-      `SELECT * FROM ${TableName} WHERE version = '${ver}' LIMIT 1`
+  async getConfigByVer(ver: string = "latest"): Promise<AppConfig | null> {
+    return this.queryConfig(
+      `SELECT * FROM ${TableName} WHERE version = $1 LIMIT 1`,
+      [ver]
     );
-    if (!result?.rowCount) return null;
-    return parse ? result.rows[0] : result.rows[0];
   }
 
   /**
@@ -45,79 +54,80 @@ export class AppConfigService {
     const columns = keys.map((col) => `"${col}"`).join(", ");
     const placeholders = keys.map((_, i) => `$${i + 1}`).join(", ");
     const updateFields = keys
-      .filter((key) => key !== "updated_at")
       .map((col) => `"${col}" = EXCLUDED."${col}"`)
       .join(", ");
 
     const values = keys.map((col) => converted[col]);
 
+    // 上传的文件可能省略布局等字段。让数据库直接返回合并后的整行，省去额外查询。
     const sql = `
       INSERT INTO ${TableName} (${columns})
       VALUES (${placeholders})
       ON CONFLICT (version)
-      DO UPDATE SET ${updateFields}, updated_at = now();
+      DO UPDATE SET ${updateFields}, updated_at = now()
+      RETURNING *;
     `;
 
-    return (await pg.query(sql, values))?.rowCount;
+    return this.queryConfig(sql, values);
   }
 
-  async syncTable(create: boolean = false) {
-    if (this.isSyncTable) return;
-    this.isSyncTable = true;
-    try {
-      const columns = {
-        id: "SERIAL PRIMARY KEY",
-        ...onConvert(defaultAppConfig),
-        version: "TEXT",
-        remark: "TEXT",
-        created_at: "TIMESTAMP DEFAULT now()",
-        updated_at: "TIMESTAMP DEFAULT now()",
-      };
-      if (create) {
-        // 检查表是否存在
-        const tableExists = await pg.query(
-          `SELECT to_regclass($1) IS NOT NULL AS exists`,
-          [TableName]
-        );
-        if (!tableExists.rows[0].exists) {
-          // 如果表不存在就直接创建
-          const createSQL = `CREATE TABLE ${TableName} (${Object.entries(
-            columns
-          )
-            .map(([key, type]) => `"${key}" ${type}`)
-            .join(", ")})`;
-          await pg.query(createSQL);
-          await pg.query(
-            `CREATE UNIQUE INDEX IF NOT EXISTS unique_version ON ${TableName}(version);`
-          );
-          console.log(`[✓] Created table '${TableName}'`);
-          return;
-        }
-      }
+  private syncTable(create: boolean) {
+    // 首次访问时，主页和 PWA 清单可能同时请求配置。让它们等待同一次建表完成。
+    this.syncing ??= this.updateSchema(create).finally(() => {
+      this.syncing = undefined;
+    });
+    return this.syncing;
+  }
 
-      // 获取当前表字段
-      const result = await pg.query(
-        `SELECT column_name FROM information_schema.columns WHERE table_name = $1`,
+  private async updateSchema(create: boolean) {
+    const columns = {
+      id: "SERIAL PRIMARY KEY",
+      ...onConvert(defaultAppConfig),
+      version: "TEXT",
+      remark: "TEXT",
+      created_at: "TIMESTAMP DEFAULT now()",
+      updated_at: "TIMESTAMP DEFAULT now()",
+    };
+    if (create) {
+      // 检查表是否存在
+      const tableExists = await pg.query(
+        `SELECT to_regclass($1) IS NOT NULL AS exists`,
         [TableName]
       );
-      const existingColumns = result.rows.map((row) => row.column_name);
-
-      // 找出缺少的字段，进行同步
-      const alterStatements = Object.entries(columns)
-        .filter(([column]) => !existingColumns.includes(column))
-        .map(
-          ([column, type]) =>
-            `ALTER TABLE ${TableName} ADD COLUMN "${column}" ${type};`
+      if (!tableExists.rows[0].exists) {
+        // 如果表不存在就直接创建
+        const createSQL = `CREATE TABLE ${TableName} (${Object.entries(columns)
+          .map(([key, type]) => `"${key}" ${type}`)
+          .join(", ")})`;
+        await pg.query(createSQL);
+        await pg.query(
+          `CREATE UNIQUE INDEX IF NOT EXISTS unique_version ON ${TableName}(version);`
         );
-
-      for (const stmt of alterStatements) {
-        await pg.query(stmt);
-        console.log(`[+] Added column: ${stmt}`);
+        console.log(`[✓] Created table '${TableName}'`);
+        return;
       }
-      console.log(`[✓] Synced '${TableName}' structure`);
-    } finally {
-      this.isSyncTable = false;
     }
+
+    // 获取当前表字段
+    const result = await pg.query(
+      `SELECT column_name FROM information_schema.columns WHERE table_name = $1`,
+      [TableName]
+    );
+    const existingColumns = result.rows.map((row) => row.column_name);
+
+    // 找出缺少的字段，进行同步
+    const alterStatements = Object.entries(columns)
+      .filter(([column]) => !existingColumns.includes(column))
+      .map(
+        ([column, type]) =>
+          `ALTER TABLE ${TableName} ADD COLUMN "${column}" ${type};`
+      );
+
+    for (const stmt of alterStatements) {
+      await pg.query(stmt);
+      console.log(`[+] Added column: ${stmt}`);
+    }
+    console.log(`[✓] Synced '${TableName}' structure`);
   }
 }
 
@@ -126,17 +136,22 @@ export const onConvert = (
   key: string = "sql"
 ) => {
   const tempConfig: Record<string, any> = defaultAppConfig;
-  const keys = Object.keys(tempConfig);
   return Object.keys(appConfig || {})?.reduce(
     (prev: Record<string, any>, curr: string) => {
       const type = mapTypeScriptTypeToSQL(
-        key != "parse" ? typeof appConfig[curr] : typeof tempConfig[curr]
+        // 按列类型序列化，旧版纯文字页脚同样要作为合法的 JSONB 保存。
+        Object.hasOwn(tempConfig, curr)
+          ? typeof tempConfig[curr]
+          : typeof appConfig[curr]
       );
       if (key === "sql") {
         prev[curr] = type;
       } else if (
         (key === "stringify" || key === "parse") &&
-        [...keys, "id", "version", "remark", "created_at"].includes(curr)
+        // 备份中可能带有原数据库的主键和时间戳，这些字段由当前数据库维护。
+        (Object.hasOwn(tempConfig, curr) ||
+          curr === "version" ||
+          curr === "remark")
       ) {
         if (type === "JSONB") {
           prev[curr] = JSON[key]?.(appConfig[curr]) || null;
@@ -164,3 +179,5 @@ const mapTypeScriptTypeToSQL = (type: string): string => {
       return "JSONB";
   }
 };
+
+export const service = new AppConfigService();

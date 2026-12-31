@@ -1,8 +1,30 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source(none);
+@config "../../tailwind.config.ts";
+@source "../**/*.{js,ts,jsx,tsx,mdx}";
+/* 只扫描用到的 HeroUI 组件。下拉菜单和折叠面板还会用到弹层、列表、分隔线等。 */
+@source "../../node_modules/@heroui/theme/dist/components/{accordion,button,checkbox,divider,form,input,listbox,popover,radio,scroll-shadow,select,spinner}.js";
+
+/* next-themes 在根节点切换类名。页面内的 dark: 样式要跟随祖先元素。 */
+@source inline("light dark");
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-home-ink: var(--mio-home-ink, #fff);
+}
+
+@layer base {
+  /* Tailwind 4 不再为按钮设置手形光标。禁用时仍使用默认光标。 */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 @layer utilities {
+  /* HeroUI 的深色变量只挂在 .dark 上，同时兼容旧的 data-theme 写法。 */
+  [data-theme="dark"] {
+    @apply dark;
+  }
   .mio-scroll {
     &::-webkit-scrollbar {
       /*滚动条整体样式*/
@@ -27,22 +49,6 @@
   .mio-tooltip {
     @apply pointer-events-none absolute bottom-[-20px] min-w-20 rounded-[5px] bg-black/30 px-2 py-2 text-sm leading-none text-white opacity-0 shadow-[0_10px_10px_#0000001a] transition-all duration-300 ease-mio-tooltip before:absolute before:left-[calc(50%-6px)] before:top-[-6px] before:h-0 before:w-0 before:border-x-[6px] before:border-b-[6px] before:border-x-transparent before:border-b-black/30 before:transition-all before:duration-300 before:ease-mio-tooltip before:content-[''];
   }
-  .transform-preserve-3d {
-    transform-style: preserve-3d;
-  }
-  .backface-hidden {
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-  }
-  .rotate-y-180 {
-    transform: rotateY(180deg);
-  }
-  .rotate-z-180 {
-    transform: rotateZ(180deg);
-  }
-  .mio-flip-active {
-    transform: scale(0.95) rotateZ(2deg) rotateY(180deg);
-  }
   .mio-rotate-border {
     @apply before:absolute before:h-[200%] before:w-[50%] before:animate-[mio-rotation_5000ms_infinite_linear] before:bg-[linear-gradient(90deg,transparent,#ff9966,#ff9966,#ff9966,#ff9966,transparent)] before:content-[''];
   }
@@ -52,40 +58,33 @@
   .mio-delay-800 {
     animation-delay: 800ms;
   }
-  .mio-col-6 {
-    -webkit-box-flex: 0;
-    -ms-flex: 0 0 15%;
-    flex: 0 0 15%;
-    max-width: 15%;
-  }
-  .mio-col-5 {
-    -webkit-box-flex: 0;
-    -ms-flex: 0 0 18%;
-    flex: 0 0 18%;
-    max-width: 18%;
-  }
-  .mio-col-4 {
-    -webkit-box-flex: 0;
-    -ms-flex: 0 0 23.5%;
-    flex: 0 0 23.5%;
-    max-width: 23.5%;
-  }
-  .mio-col-3 {
-    -webkit-box-flex: 0;
-    -ms-flex: 0 0 32%;
-    flex: 0 0 32%;
-    max-width: 32%;
-  }
-  .mio-col-2 {
-    -webkit-box-flex: 0;
-    -ms-flex: 0 0 47%;
-    flex: 0 0 47%;
-    max-width: 47%;
-  }
-  .mio-col-2-full {
-    -webkit-box-flex: 0;
-    -ms-flex: 0 0 49%;
-    flex: 0 0 49%;
-    max-width: 49%;
-  }
+}
+
+/* Tailwind 4 用 @utility 注册自定义类，才能搭配 md:、group-active 等前缀。 */
+@utility mio-flip-active {
+  transform: scale(0.95) rotateZ(2deg) rotateY(180deg);
+}
+@utility mio-col-6 {
+  flex: 0 0 15%;
+  max-width: 15%;
+}
+@utility mio-col-5 {
+  flex: 0 0 18%;
+  max-width: 18%;
+}
+@utility mio-col-4 {
+  flex: 0 0 23.5%;
+  max-width: 23.5%;
+}
+@utility mio-col-3 {
+  flex: 0 0 32%;
+  max-width: 32%;
+}
+@utility mio-col-2 {
+  flex: 0 0 47%;
+  max-width: 47%;
+}
+@utility mio-col-2-full {
+  flex: 0 0 49%;
+  max-width: 49%;
 }

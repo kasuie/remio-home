@@ -6,16 +6,18 @@
  * @Description:
  */
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
+import { getAppearance, getForcedTheme } from "@/config/appearance";
 import { Layout } from "@/components/layout/Layout";
 import { AppProviders } from "@/providers";
-import { getConfig } from "@/lib/config";
+import { getPageConfig } from "@/lib/page-config";
 import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
 import Script from "next/script";
 import "@/styles/index.css";
 import StyleRegistry from "@/components/layout/StyleRegistry";
 
 export async function generateMetadata() {
-  const appConfig = await getConfig();
+  const appConfig = await getPageConfig();
 
   return {
     title: appConfig.name,
@@ -36,13 +38,30 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const appConfig = await getConfig();
+  const appConfig = await getPageConfig();
+  const { css, js } = appConfig.resources || {};
+  const { backgroundColor, color } = getAppearance(appConfig.globalStyle);
+  // 浏览器收到 HTML 就能画出正确的底色，不需要等主题脚本运行。
+  const style = {
+    "--mio-page-bg": backgroundColor,
+    "--mio-page-color": color,
+  } as CSSProperties;
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang="zh-CN" style={style} suppressHydrationWarning>
       <body className={`mio-scroll mio-fonts overflow-y-auto`}>
-        <AppProviders appConfig={appConfig} ver={process.env.VERSION || ""}>
+        {/* 客户端只接收实际使用的资源。站点列表等内容已由各区块单独渲染。 */}
+        <AppProviders
+          ver={process.env.VERSION || ""}
+          forcedTheme={getForcedTheme(appConfig.globalStyle?.theme)}
+        >
           <Layout>{children}</Layout>
-          <StyleRegistry />
+          <StyleRegistry globalStyle={appConfig.globalStyle} />
+          {Array.isArray(css) &&
+            css.map((url) => <link rel="stylesheet" key={url} href={url} />)}
+          {Array.isArray(js) &&
+            js.map((url) => (
+              <Script key={url} src={url} strategy="afterInteractive" />
+            ))}
         </AppProviders>
         {process.env.GTAGID && <GoogleAnalytics gaId={process.env.GTAGID} />}
         {process.env.GTMID && <GoogleTagManager gtmId={process.env.GTMID} />}

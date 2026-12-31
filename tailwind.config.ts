@@ -6,16 +6,9 @@
  * @Description:
  */
 import type { Config } from "tailwindcss";
-const { nextui } = require("@nextui-org/theme");
+import { heroui } from "@heroui/theme/plugin";
 
 const config: Config = {
-  darkMode: ["class", '[data-theme="dark"]'],
-  content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-    "./node_modules/@nextui-org/theme/dist/components/(accordion|checkbox|skeleton|select|radio|input|slider).js",
-  ],
   theme: {
     extend: {
       keyframes: {
@@ -101,6 +94,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [nextui({ prefix: "mio" })],
+  // 保留现有的 --mio-* 变量，让配置页设置的主题色继续作用于表单。
+  plugins: [heroui({ prefix: "mio" })],
 };
 export default config;

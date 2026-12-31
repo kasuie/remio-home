@@ -1,0 +1,126 @@
+/* 白底上也能看清白色的猫和桌面边缘。 */
+[data-loader] #bongo-cat {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
+
+/* 和门板一样，底色略微透光，让浏览器在加载时就能画好后面的渐变。
+   只有开屏退出时才放大这层图案，结束后随遮罩一起移除。 */
+[data-transition="warp"] > .mio-backdrop {
+  opacity: 0.999;
+}
+
+.mio-warp-tunnel {
+  will-change: transform, opacity;
+  color: var(--mio-page-color);
+  background: radial-gradient(
+    ellipse farthest-corner,
+    transparent 17%,
+    var(--mio-page-bg) 58%
+  );
+}
+
+/* 用一圈渐隐的放射线表现速度，中心留空，让正文保持清晰。 */
+.mio-warp-tunnel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+  background: repeating-conic-gradient(
+      transparent 0deg 8deg,
+      currentColor 8.5deg,
+      transparent 9deg 13deg
+    ),
+    repeating-conic-gradient(
+      transparent 0deg 18deg,
+      currentColor 19.5deg,
+      transparent 20deg 23deg
+    );
+  mask-image: radial-gradient(
+    ellipse farthest-corner,
+    transparent 16%,
+    black 34%,
+    transparent 61%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mio-warp-tunnel {
+    display: none;
+  }
+}
+
+/* 预览和主页使用同一段推进。只缩放内容，避免改变天气和控制按钮的固定定位。 */
+[data-warp-ready]:has(> [data-transition="warp"]) {
+  > .mio-home > [data-layout] {
+    transform-origin: 50% 50dvh;
+  }
+
+  > .mio-home > [data-layout],
+  > .mio-home-preview {
+    animation: mio-warp-in var(--mio-warp-duration)
+      cubic-bezier(0.45, 0, 0.18, 1);
+  }
+}
+
+@keyframes mio-warp-in {
+  from {
+    transform: scale(0.54);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* 主页准备好后，让门板略微透光，浏览器就能在门缝出现前开始绘制卡片。
+   只改门板的透明度，避免挡住下方模糊层对主页的取样。 */
+.mio-home ~ [data-transition="doors"] > .mio-backdrop {
+  opacity: 0.999;
+}
+
+/* 让模糊层淡出，避免逐帧改变全屏模糊半径。门板和加载图案始终清晰。 */
+[data-home-reveal="blur"] > [data-transition="doors"]::before,
+[data-home-reveal="blurZoom"] > [data-transition="doors"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(8px);
+  animation: mio-focus var(--mio-reveal-duration) ease-in-out
+    var(--mio-reveal-delay) both;
+}
+
+@keyframes mio-focus {
+  to {
+    opacity: 0;
+  }
+}
+
+/* 只在开门时裁掉放大后超出页面的部分，结束后恢复原布局。 */
+:is([data-home-reveal="zoom"], [data-home-reveal="blurZoom"]):has(
+    > [data-transition="doors"]
+  ) {
+  > .mio-home {
+    display: block;
+    overflow: clip;
+  }
+
+  /* 多屏布局也围绕首屏中心缩放。天气、页脚和控制按钮保留原来的定位。 */
+  > .mio-home > [data-layout] {
+    transform-origin: 50% 50dvh;
+  }
+
+  > .mio-home > [data-layout],
+  > section > .mio-backdrop,
+  > .mio-home-preview {
+    animation: mio-zoom-out var(--mio-reveal-duration) ease-in-out
+      var(--mio-reveal-delay) backwards;
+  }
+}
+
+@keyframes mio-zoom-out {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
