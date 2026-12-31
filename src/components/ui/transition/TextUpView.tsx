@@ -10,7 +10,7 @@
 import React from "react";
 import { HTMLMotionProps, motion } from "framer-motion";
 import type { FC, ForwardRefExoticComponent, JSX, RefAttributes } from "react";
-import { microReboundPreset } from "@kasuie/utils";
+import { rebound } from "./presets";
 
 export const TextUpView: FC<
   {
@@ -55,7 +55,7 @@ export const TextUpView: FC<
             transform: "translateY(0px)",
             opacity: 1,
             transition: {
-              ...microReboundPreset,
+              ...rebound,
               duration: 0.1,
               delay: i * eachDelay + initialDelay,
             },

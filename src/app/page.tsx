@@ -1,90 +1,42 @@
-/*
- * @Author: kasuie
- * @Date: 2024-05-20 16:08:41
- * @LastEditors: kasuie
- * @LastEditTime: 2025-04-17 16:44:07
- * @Description:
- */
+import { getPageConfig } from "@/lib/page-config";
+import { getAppearance } from "@/config/appearance";
+import { backgroundProps, getLayoutContent } from "@/layouts/content";
+import { resolveOptions, selectLayout } from "@/layouts/options";
+import { layouts } from "@/layouts/registry";
 import { Loader } from "@/components/ui/loader/Loader";
-import { Suspense } from "react";
-import { getConfig, getDbConfig, transformConfig } from "@/lib/config";
-import { MainEffect } from "@/components/effect/MainEffect";
+import { HomeScreen } from "@/components/layout/HomeScreen";
 import { getMotion } from "@/lib/motion";
 import { Footer } from "@/components/layout/Footer";
-import dynamic from "next/dynamic";
-import { Controller } from "@/components/controller/Controller";
 import { Weather } from "@/components/weather/Weather";
-import { pg } from "@/lib/db";
 
 export const revalidate = 0;
 
-const Horizontal = dynamic(
-  async () => (await import("@/components/content/Horizontal")).Horizontal
-);
-
-const Vertical = dynamic(
-  async () => (await import("@/components/content/Vertical")).Vertical
-);
-
 export default async function Home() {
-  const {
-    staticSites,
-    modalSites,
-    varStyle,
-    istTransition,
-    gapSize,
-    style,
-    bgConfig,
-    footer,
-    globalStyle,
-    resources,
-    footers,
-    ...others
-  } = transformConfig(await getConfig());
-
-  const { bodyHtml } = resources || {};
-
-  const renderMain = (props: any) => {
-    if (style === "horizontal") {
-      return <Horizontal {...props} />;
-    } else {
-      return <Vertical {...props} />;
-    }
-  };
+  const config = await getPageConfig();
+  const { layoutConfig, footer, globalStyle, resources } = config;
+  const appearance = getAppearance(globalStyle);
+  const layout = selectLayout(layouts, layoutConfig?.style);
+  const Layout = await layout.load();
+  const content = getLayoutContent(config);
+  const motions = getMotion(content.entranceGap, 4, 0.2, content.istTransition);
+  const { bodyHtml } = resources ?? {};
 
   return (
-    <Suspense
-      fallback={
-        <Loader warpClass="h-screen bg-black" miao>
-          ᓚᘏᗢ猫猫正在努力加载...
-        </Loader>
-      }
+    <HomeScreen
+      background={{
+        ...backgroundProps(config),
+        lightBackground: appearance.color === "#000000",
+        theme: globalStyle?.theme,
+        motions,
+      }}
+      avatar={content.avatarConfig.hidden ? undefined : content.avatarConfig.src}
+      loader={<Loader variant={appearance.loader} warpClass="h-full" />}
+      loaderTransition={appearance.loaderTransition}
+      homeReveal={appearance.homeReveal}
     >
       {globalStyle?.weather && <Weather size={18} />}
-      {renderMain({
-        ...others,
-        footers,
-        gapSize,
-        istTransition,
-        staticSites,
-        modalSites,
-        style: varStyle,
-      })}
-      <MainEffect
-        bgArr={bgConfig.bgs}
-        mbgArr={bgConfig.mbgs}
-        bgStyle={bgConfig?.bgStyle}
-        blur={bgConfig?.blur || "sm"}
-        audio={bgConfig?.audio}
-        theme={globalStyle?.theme}
-        motions={getMotion(0.1, 4, 0.2, istTransition)}
-      />
-      {footer ? (
-        <Footer
-          motions={getMotion(0.1, 4, 0.2, istTransition)}
-          footer={footer}
-        />
-      ) : null}
+      <Layout content={content} options={resolveOptions(layout, layoutConfig)} />
+      {footer && <Footer motions={motions} footer={footer} />}
       {bodyHtml && (
         <section
           id="remio-bodyHtml"
@@ -92,6 +44,6 @@ export default async function Home() {
           dangerouslySetInnerHTML={{ __html: bodyHtml }}
         ></section>
       )}
-    </Suspense>
+    </HomeScreen>
   );
 }

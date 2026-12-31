@@ -1,4 +1,7 @@
 @import "./theme.css";
 @import "./tailwindcss.css";
 @import "./globals.css";
+@import "./home.css";
 @import "@kasuie/icon/dist/index.css";
+@import "./loader.css";
+@import "./avatar.css";

@@ -64,8 +64,8 @@ export interface SocialConfig {
   loading?: string | boolean;
 }
 export interface BgConfig {
-  bg?: string; // pc背景图
-  mbg?: string; // 移动端背景图
+  bg?: string | string[]; // 单张背景和轮播列表都能使用
+  mbg?: string | string[];
   audio?: string; // 背景音频
   bgStyle?: string; // 背景飘浮风格 可选 sakura 或者 snow 或者自行填写飘浮物资源图片
   blur?: string;
@@ -96,10 +96,12 @@ interface AvatarConfig {
   aloneRight?: boolean;
 }
 
-interface LayoutConfig {
-  istTransition?: boolean; // 是否启动过渡动画
+export interface LayoutConfig {
+  // 每个布局只读写自己名下的选项，切换布局时保留其他布局的设置。
+  options?: Record<string, Record<string, unknown>>;
+  istTransition?: boolean; // 是否启用过渡动画。沿用旧配置的字段拼写。
   gapSize?: string; // sm | md | lg  组件间隔大小
-  style?: string;
+  style?: string; // 对应布局注册表里的 id，例如 vertical、horizontal
 }
 
 interface PWA {
@@ -136,6 +138,10 @@ interface FooterConfig {
 }
 
 interface GlobalStyle {
+  loader?: import("./appearance").LoaderVariant; // 开屏动画
+  loaderTransition?: import("./appearance").LoaderTransition; // 开屏结束时的过渡，默认直接显示主页
+  homeReveal?: import("./appearance").HomeReveal; // 双开门时的主页入场效果，默认关闭
+  backgroundColor?: string; // 开屏与背景图片、视频下方的底色
   fonts?: FontItem[];
   fallback?: string;
   primaryColor?: string;
@@ -157,7 +163,7 @@ export interface AppConfig {
   description?: string; // 站点描述性信息
   avatarConfig?: AvatarConfig; // 主页头像相关配置
   layoutConfig?: LayoutConfig; // 布局相关的一些配置
-  bgConfig: BgConfig; // 背景相关的一些配置
+  bgConfig?: BgConfig; // 背景相关的一些配置
   globalStyle?: GlobalStyle;
   subTitle?: string; // 站点头像下方的次标题，可填入一言api，例：https://v1.hitokoto.cn?c=a&c=b&c=c
   subTitleConfig?: SubTitleConfig;

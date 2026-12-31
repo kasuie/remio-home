@@ -6,143 +6,139 @@
  * @Description:
  */
 "use client";
-import { SubTitleConfig } from "@/config/config";
+import type { SubTitleConfig } from "@/config/config";
 import { clsx } from "@kasuie/utils";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { TextUpView } from "../ui/transition/TextUpView";
 
-export function TextEffect({
-  text,
+type TextProps = SubTitleConfig & { motions?: object };
+type Quote = { hitokoto: string; from?: string };
+
+// 打字时只更新正文，避免每个字符都重建来源的逐字动画。
+const QuoteSource = memo(TextUpView);
+
+export function TextEffect({ text, ...props }: TextProps & { text?: string }) {
+  if (!text) return null;
+  // 普通文案直接参与服务端渲染。一言地址变化时，销毁旧请求和打字进度。
+  if (text.includes("hitokoto") && text.includes("http")) {
+    return <Hitokoto key={text} url={text} {...props} />;
+  }
+  return <Caption subTitle={text} {...props} />;
+}
+
+function Hitokoto({ url, ...props }: TextProps & { url: string }) {
+  const { typing, loopTyping, typingGap = 10, motions } = props;
+  const [quote, setQuote] = useState<Quote | null>();
+  const [visible, setVisible] = useState("");
+  const animate = !!quote && !!typing;
+  const hold =
+    animate && loopTyping ? Math.max(Number(typingGap) || 0, 3) * 1000 : 0;
+
+  useEffect(() => {
+    if (quote === null || (quote && !animate)) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer: number;
+
+    // 每次只等待一个请求或一次定时回调。下一句就绪后再清空当前句。
+    async function load() {
+      timer = window.setTimeout(() => {
+        controller.abort();
+        if (!quote) setQuote(null);
+      }, 10000);
+      try {
+        const response = await fetch(url, { signal, cache: "no-store" });
+        const data = response.ok ? await response.json() : null;
+        if (signal.aborted) return;
+        window.clearTimeout(timer);
+        if (typeof data?.hitokoto !== "string" || !data.hitokoto.trim()) {
+          if (!quote) setQuote(null);
+          return;
+        }
+        const next: Quote = {
+          hitokoto: data.hitokoto,
+          from: typeof data.from === "string" ? data.from : undefined,
+        };
+        if (!quote) {
+          setQuote(next);
+          return;
+        }
+
+        const letters = Array.from(quote.hitokoto);
+        const erase = () => {
+          letters.pop();
+          setVisible(letters.join(""));
+          timer = letters.length
+            ? window.setTimeout(erase, 50)
+            : window.setTimeout(() => setQuote(next), 3000);
+        };
+        timer = window.setTimeout(erase, hold);
+      } catch {
+        window.clearTimeout(timer);
+        if (!signal.aborted && !quote) setQuote(null);
+      }
+    }
+
+    if (!quote) {
+      // 延后到下一轮事件循环，避免开发环境 Strict Mode 重复发起请求。
+      timer = window.setTimeout(load, 0);
+    } else {
+      const letters = Array.from(quote.hitokoto);
+      let length = 0;
+      let value = "";
+      const write = () => {
+        value += letters[length++];
+        setVisible(value);
+        if (length < letters.length) timer = window.setTimeout(write, 200);
+        else if (hold) load();
+      };
+      write();
+    }
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [url, quote, animate, hold]);
+
+  if (quote === null) return null;
+  if (!quote) {
+    return (
+      <motion.div className="z-[1] min-h-[30px]" {...motions}>
+        ...
+      </motion.div>
+    );
+  }
+
+  return (
+    <Caption
+      {...props}
+      subTitle={typing ? visible : quote.hitokoto}
+      quote={quote}
+    />
+  );
+}
+
+function Caption({
+  subTitle,
+  quote,
   heart = true,
   showFrom = true,
   shadow = false,
   typing = false,
   loading = false,
-  typingGap = 10,
-  loopTyping = false,
   typingCursor = true,
   gapDelay = 0.05,
   motions = {},
-}: SubTitleConfig & { text?: string; motions?: object }) {
-  const [heartCount, setHeartCount] = useState(0);
-  const [subTitle, setSubTitle] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [tempText, setTempText] = useState("");
-  const [loadingText, setLoadingText] = useState("");
-  const [isHitokoto, setIsHitokoto] = useState(false);
-  const [from, setFrom] = useState("");
-
-  useEffect(() => {
-    const width: number | undefined =
-      document?.querySelector(".k-words-hearts")?.clientWidth;
-    if (width) {
-      const newHeartCount = Math.floor((width / 50) * 3);
-      setHeartCount(newHeartCount);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (text?.includes("hitokoto") && text?.includes("http")) {
-      setIsHitokoto(true);
-      fetch(text)
-        .then((response) => {
-          return response.ok ? response?.json() : null;
-        })
-        .then((res) => {
-          setLoadingText(res?.hitokoto);
-          showFrom && setFrom(`《${res?.from}》`);
-        })
-        .catch((e) => console.log("error>>>", e));
-    } else if (text) {
-      setSubTitle(text);
-    }
-  }, [text]);
-
-  useEffect(() => {
-    if (loadingText) {
-      typing ? writing(0, loadingText, "") : setSubTitle(loadingText);
-    }
-  }, [loadingText]);
-
-  useEffect(() => {
-    if (isHitokoto && text && typing && loopTyping) {
-      if (subTitle && subTitle === loadingText) {
-        fetch(text, { cache: "no-store" })
-          .then((response) => {
-            return response.ok ? response?.json() : null;
-          })
-          .then((res) => {
-            setTimeout(
-              () => {
-                writing(subTitle.length - 1, loadingText, loadingText, false);
-                showFrom && setTimeout(() => setFrom(`《${res?.from}》`), 1000);
-              },
-              Math.max(+typingGap * 1000, 3000)
-            );
-            setTempText(res?.hitokoto);
-          })
-          .catch((e) => console.log("error>>>", e));
-      } else if (!subTitle && tempText && tempText != loadingText) {
-        setTimeout(() => setLoadingText(tempText), 3000);
-      }
-    }
-  }, [subTitle]);
-
-  const writing = (
-    index: number,
-    words: string,
-    text: string,
-    increase: boolean = true
-  ) => {
-    if (index < words.length && increase) {
-      text = text + words[index];
-      setSubTitle(text);
-      setTimeout(() => writing(++index, words, text), 200);
-    } else {
-      if (index == 0) {
-        setSubTitle("");
-      } else if (index != words.length) {
-        text = text.slice(0, -1);
-        setSubTitle(text);
-        setTimeout(() => writing(--index, words, text, false), 50);
-      }
-    }
-  };
-
-  const renderParticles = () => {
-    const particles = [];
-    for (let i = 0; i <= heartCount; i++) {
-      const size = Math.floor(Math.random() * (120 - 60 + 1) + 30) / 10;
-      particles.push(
-        <span
-          key={i}
-          className={`absolute rotate-[75deg] bg-[#cc2a5d] opacity-100 before:absolute before:left-0 before:top-0 before:h-full before:w-full before:translate-x-[-50%] before:rounded-[100px] before:bg-[#cc2a5d] before:content-[''] after:absolute after:left-0 after:top-0 after:h-full after:w-full after:translate-y-[-50%] after:rounded-[100px] after:bg-[#cc2a5d] after:content-['']`}
-          style={{
-            top: `${Math.floor(Math.random() * (80 - 20 + 1) + 20)}%`,
-            left: `${Math.floor(Math.random() * 95)}%`,
-            width: `${size}px`,
-            height: `${size}px`,
-            animationDelay: `${Math.floor(Math.random() * 3) / 10}s`,
-          }}
-        ></span>
-      );
-    }
-    return particles;
-  };
-
-  if (!subTitle && !loadingText && !tempText) {
-    return isLoading ? (
-      <motion.div className="min-h-[30px] z-[1]" {...motions}>
-        ...
-      </motion.div>
-    ) : null;
-  }
+}: TextProps & { subTitle: string; quote?: Quote }) {
+  const complete = !quote || subTitle === quote.hitokoto;
+  const delay = (quote?.hitokoto.length ?? 0) * gapDelay;
 
   return (
     <motion.div
       className={clsx(
-        `k-words-hearts z-[1] relative mx-4 min-h-[30px] text-center text-[20px] text-white sm:mx-0`,
+        `k-words-hearts relative z-[1] mx-4 min-h-[30px] text-center text-[20px] text-home-ink sm:mx-0`,
         {
           "mb-3": showFrom && typing,
         }
@@ -154,7 +150,7 @@ export function TextEffect({
     >
       <TextUpView
         className="inline-block"
-        appear={loading == "wave" && !typing}
+        appear={loading === "wave" && !typing}
         eachDelay={gapDelay}
       >
         {subTitle}
@@ -167,7 +163,7 @@ export function TextEffect({
           className={clsx(
             `absolute right-[-10px] top-[30%] h-[6px] w-[6px] rotate-[75deg] bg-[#cc2a5d] opacity-100 before:absolute before:left-0 before:top-0 before:h-full before:w-full before:translate-x-[-50%] before:rounded-[100px] before:bg-[#cc2a5d] before:content-[''] after:absolute after:left-0 after:top-0 after:h-full after:w-full after:translate-y-[-50%] after:rounded-[100px] after:bg-[#cc2a5d] after:content-['']`,
             {
-              "!opacity-0": loadingText && loadingText != subTitle,
+              "!opacity-0": !complete,
             }
           )}
           initial={{ opacity: 0.001 }}
@@ -175,25 +171,25 @@ export function TextEffect({
             opacity: 1,
             transition: {
               duration: 0.1,
-              delay: loading === "wave" ? loadingText?.length * gapDelay : 0,
+              delay: loading === "wave" ? delay : 0,
             },
           }}
         ></motion.span>
       )}
-      {showFrom ? (
-        <TextUpView
-          appear={loading == "wave"}
+      {showFrom && quote?.from ? (
+        <QuoteSource
+          appear={loading === "wave"}
           eachDelay={gapDelay}
-          initialDelay={loadingText?.length * gapDelay}
+          initialDelay={delay}
           className={clsx(
             "absolute bottom-[-20px] left-0 right-0 flex scale-75 justify-center text-xs opacity-0 duration-500 ease-in-out md:bottom-[calc(-100%+12px)]",
             {
-              "!scale-100 !opacity-100": loadingText == subTitle,
+              "!scale-100 !opacity-100": complete,
             }
           )}
         >
-          {from}
-        </TextUpView>
+          {`《${quote.from}》`}
+        </QuoteSource>
       ) : null}
     </motion.div>
   );

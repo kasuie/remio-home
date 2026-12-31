@@ -46,9 +46,10 @@ export function FlipCard({
       >
         <div
           className={clsx(
-            "transform-preserve-3d relative text-white h-full w-full rounded-2xl shadow-mio-link transition-transform duration-500",
+            "transform-3d relative text-home-ink h-full w-full rounded-2xl transition-transform duration-500 motion-reduce:transition-none",
             {
-              "group-hover/flip:rotate-y-180": outer && hoverFlip,
+              "group-hover/links:group-hover/flip:rotate-y-180": outer && hoverFlip,
+              "shadow-mio-link": flip,
               [`${contentClass}`]: contentClass,
             }
           )}
@@ -78,9 +79,9 @@ export function FlipCard({
             <div
               style={style}
               className={clsx(
-                "backface-hidden group-active/flip:mio-flip-active absolute h-full w-full overflow-hidden rounded-2xl duration-300",
+                "backface-hidden text-home-ink group-active/flip:mio-flip-active absolute h-full w-full overflow-hidden rounded-2xl duration-300",
                 {
-                  "rotate-y-180 backdrop-blur": outer,
+                  "mio-glass rotate-y-180": outer,
                 }
               )}
             >
@@ -116,7 +117,8 @@ export function FlipCard({
     <div
       style={style}
       className={clsx(
-        "backface-hidden absolute z-[1] flex h-full w-full items-center justify-center overflow-hidden rounded-2xl backdrop-blur"
+        "backface-hidden text-home-ink absolute z-[1] flex h-full w-full items-center justify-center overflow-hidden rounded-2xl",
+        { "mio-glass": outer }
       )}
     >
       <div

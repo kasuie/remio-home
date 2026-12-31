@@ -11,7 +11,7 @@ export const Slider = ({
   children,
   value = 0,
   title,
-  color = "#fff",
+  color = "currentColor",
 }: {
   className?: string;
   warpClass?: string;
@@ -25,7 +25,7 @@ export const Slider = ({
       <div>
         <label className="text-xs font-medium">{title}</label>
       </div>
-      <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/30">
+      <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-home-ink/30">
         <div
           className="absolute h-full duration-150"
           style={{
