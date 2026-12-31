@@ -1,23 +1,17 @@
 FROM node:22-alpine AS base
 ARG VERSION
 
-FROM base AS deps
+FROM base AS builder
 
 RUN apk add --no-cache libc6-compat
 
 WORKDIR /remio-home
 
+# 与本地使用同一个 pnpm 版本。只改源码时可以复用依赖层。
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')" && pnpm install --frozen-lockfile
 COPY . .
-RUN set -eux; \
-    npm install -g pnpm && pnpm i --frozen-lockfile;
-
-FROM base AS builder
-
-WORKDIR /remio-home
-
-COPY --from=deps /remio-home/ .
-
-RUN npm install -g pnpm && pnpm run build
+RUN pnpm run build
 
 FROM base AS runner
 WORKDIR /remio-home

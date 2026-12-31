@@ -6,16 +6,9 @@
  * @Description:
  */
 import type { Config } from "tailwindcss";
-const { nextui } = require("@nextui-org/theme");
+import { heroui } from "@heroui/theme/plugin";
 
 const config: Config = {
-  darkMode: ["class", '[data-theme="dark"]'],
-  content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-    "./node_modules/@nextui-org/theme/dist/components/(accordion|checkbox|skeleton|select|radio|input|slider).js",
-  ],
   theme: {
     extend: {
       keyframes: {
@@ -32,11 +25,6 @@ const config: Config = {
           "0%": { transform: "translateY(0px)" },
           "50%": { transform: "translateY(10px)" },
           "100%": { transform: "translateY(0px)" },
-        },
-        "mio-ping": {
-          "0%": { transform: "scale(1)", opacity: "0.13" },
-          "50%": { transform: "scale(1.4)", opacity: "0.1" },
-          "100%": { transform: "scale(1.8)", opacity: "0" },
         },
         "mio-bg-top": {
           "0%": {
@@ -101,6 +89,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [nextui({ prefix: "mio" })],
+  // 保留现有的 --mio-* 变量，让配置页设置的主题色继续作用于表单。
+  plugins: [heroui({ prefix: "mio" })],
 };
 export default config;

@@ -8,36 +8,21 @@
 "use client";
 import { useEffect, useState } from "react";
 import request from "@/lib/fetch";
-import dynamic from "next/dynamic";
+import {
+  SunFill,
+  CloudSun,
+  CloudSunRain,
+  CloudMoon,
+  CloudMoonRain,
+} from "@kasuie/icon";
 
-const SunFill = dynamic(async () => (await import("@kasuie/icon")).SunFill);
-const CloudSun = dynamic(async () => (await import("@kasuie/icon")).CloudSun);
-const CloudSunRain = dynamic(
-  async () => (await import("@kasuie/icon")).CloudSunRain
-);
-const Snowflake = dynamic(async () => (await import("@kasuie/icon")).Snowflake);
-const CloudMoon = dynamic(async () => (await import("@kasuie/icon")).CloudMoon);
-const CloudMoonRain = dynamic(
-  async () => (await import("@kasuie/icon")).CloudMoonRain
-);
-const CloudRain = dynamic(async () => (await import("@kasuie/icon")).CloudRain);
-const CloudBolt = dynamic(async () => (await import("@kasuie/icon")).CloudBolt);
-const Hurricane = dynamic(async () => (await import("@kasuie/icon")).Hurricane);
-const Smog = dynamic(async () => (await import("@kasuie/icon")).Smog);
-const Wind = dynamic(async () => (await import("@kasuie/icon")).Wind);
-const CloudMeatball = dynamic(
-  async () => (await import("@kasuie/icon")).CloudMeatball
-);
-const CloudShowersHeavy = dynamic(
-  async () => (await import("@kasuie/icon")).CloudShowersHeavy
-);
 export const Weather = ({ size = 18 }: { size: number }) => {
   const [weatherInfo, setWeatherInfo] = useState<Record<string, string>>();
 
   const renderIcon = (weather: string) => {
     const props = {
       size,
-      color: "#fff",
+      color: "currentColor",
     };
     const hours = new Date().getHours();
     if (["多云"].includes(weather)) {
@@ -62,25 +47,24 @@ export const Weather = ({ size = 18 }: { size: number }) => {
   };
 
   useEffect(() => {
-    !weatherInfo &&
-      request.get("/api/weather").then((res) => {
-        if (res.success) {
-          console.log(res.data);
-          setWeatherInfo(res.data);
-        }
-      });
+    let active = true;
+    // 天气是可选信息，请求失败或离开主页后无需再更新页面。
+    request
+      .get("/api/weather")
+      .then((res) => {
+        if (active && res.success) setWeatherInfo(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (!weatherInfo) return null;
 
   return (
-    <div
-      style={{
-        backgroundColor: "rgba(var(--mio-main), 0.1)",
-      }}
-      className="fixed right-4 top-4 z-10 flex select-none items-center gap-2 rounded-md px-2 py-1 backdrop-blur"
-    >
-      <div className="flex items-center text-white">
+    <div className="mio-control fixed right-4 top-4 z-10 flex select-none items-center gap-2 rounded-md px-2 py-1">
+      <div className="flex items-center">
         <span className="text-xs">
           {weatherInfo?.city && weatherInfo?.city.replace("市", "")}
         </span>
