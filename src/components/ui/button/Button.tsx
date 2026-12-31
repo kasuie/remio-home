@@ -23,10 +23,10 @@ export const Button = ({
   return (
     <button
       className={clsx(
-        "flex min-w-24 items-center justify-center gap-[2px] border-none bg-[var(--primary-color)] px-3 py-2 tracking-[4px] outline-hidden duration-150 hover:opacity-85",
+        "flex min-w-24 items-center justify-center gap-[2px] border-none bg-[var(--primary-color)] px-3 py-2 tracking-[4px] outline-none duration-150 hover:opacity-85",
         {
           [`${className}`]: className,
-          "rounded-xs": !className,
+          "rounded-sm": !className,
           "opacity-80": loading
         }
       )}

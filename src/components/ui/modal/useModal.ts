@@ -5,24 +5,30 @@
  * @LastEditTime: 2024-05-23 15:38:38
  * @Description:
  */
-import { useState, type MouseEvent } from "react";
+import { useState, useCallback, useEffect } from "react";
 
-export default function useModal(enabled = true) {
-  const [isVisible, setVisible] = useState(false);
+const useModal = () => {
+  const [isVisible, setIsVisible] = useState(false);
 
-  // 入口消失时清掉打开状态，恢复入口后仍需用户主动点击。
-  if (!enabled && isVisible) setVisible(false);
+  const openModal = useCallback(() => setIsVisible(true), []);
+  const closeModal = useCallback(() => setIsVisible(false), []);
 
-  const openModal = (event: MouseEvent<HTMLButtonElement>) => {
-    if (!enabled) return;
-    // 有些浏览器点击按钮时不会自动聚焦，显式聚焦让 dialog 关闭后能回到入口。
-    event.currentTarget.focus({ preventScroll: true });
-    setVisible(true);
-  };
+  useEffect(() => {
+    const body: any = document.getElementsByTagName("body")[0];
+    if (body) {
+      if (isVisible) {
+        body.style.overflow = "hidden";
+      } else {
+        body.style.overflow = "auto";
+      }
+    }
+  }, [isVisible]);
 
   return {
-    isVisible: enabled && isVisible,
+    isVisible,
     openModal,
-    closeModal: () => setVisible(false),
+    closeModal,
   };
-}
+};
+
+export default useModal;

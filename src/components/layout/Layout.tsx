@@ -6,5 +6,8 @@
  * @Description:
  */
 export function Layout({ children }: { children: React.ReactNode }) {
-  return <main className="relative min-h-dvh">{children}</main>;
+  return (
+    <main className={"relative min-h-screen"}>{children}
+    </main>
+  );
 }

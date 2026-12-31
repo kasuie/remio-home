@@ -38,7 +38,7 @@ export function Footer({
   return (
     <motion.footer
       {...motions}
-      className="absolute bottom-2 left-1/2 z-10 !translate-x-[-50%] cursor-pointer select-none whitespace-nowrap text-sm text-home-ink/90"
+      className="absolute bottom-2 left-1/2 z-10 !translate-x-[-50%] cursor-pointer select-none whitespace-nowrap text-sm text-white/90"
     >
       {typeof footer === "string" ? (
         footer

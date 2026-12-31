@@ -1,67 +1,182 @@
-import { readFile, rename, unlink, writeFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
-import { join } from "node:path";
-import type { AppConfig } from "../config/config";
-import { defaultAppConfig } from "../config/defaults";
-import { normalizeSiteIcons } from "../config/site-icons";
-import { configError } from "../config/validate";
+/*
+ * @Author: kasuie
+ * @Date: 2024-05-24 22:10:32
+ * @LastEditors: kasuie
+ * @LastEditTime: 2025-04-17 16:57:12
+ * @Description:
+ */
+import { AppConfig, Site } from "@/config/config";
+import { dateFormat } from "@kasuie/utils";
+import { existsSync, readFileSync, writeFileSync } from "fs";
+import { join } from "path";
+import { defaultAppConfig } from "./rules";
+import { AppConfigService } from "./service";
 
-const configPath = join(
-  process.env.CONFIG_DIR || join(process.cwd(), "src", "config"),
-  "config.json"
-);
+export const CONFIG_DIR = process.env.CONFIG_DIR
+  ? process.env.CONFIG_DIR
+  : join(process.cwd(), "src", "config");
 
-export async function getConfig(strict = false): Promise<AppConfig> {
-  try {
-    let config: AppConfig | null;
-    if (process.env.PG_DATABASE_URL) {
-      // 只有配置了数据库才加载驱动，文件部署无需创建连接池。
-      const { service } = await import("./service");
-      config = await service.getConfigByVer();
-      if (!config) return defaultAppConfig;
+export const IS_DATABASE = !!process.env.PG_DATABASE_URL;
+
+const FILE_NAME = "config.json";
+const Service = new AppConfigService();
+
+export async function getConfig(throwError: boolean = false) {
+  if (IS_DATABASE) {
+    console.log(
+      "Get Db conifg:",
+      dateFormat(new Date(), "YYYY-MM-DD HH:mm:ss")
+    );
+    const dbConfig = await getDbConfig();
+    return dbConfig || defaultAppConfig;
+  } else {
+    const configPath = join(CONFIG_DIR, FILE_NAME);
+    console.log(
+      "Get File conifg:",
+      configPath,
+      dateFormat(new Date(), "YYYY-MM-DD HH:mm:ss")
+    );
+    if (existsSync(configPath)) {
+      const config = await readFileSync(configPath, "utf-8");
+      return JSON.parse(config) as AppConfig;
     } else {
-      const text = await readFile(configPath, "utf8");
-      // 首次部署可能只创建了空文件。此时先显示默认主页，等用户主动保存。
-      config = text.trim() ? JSON.parse(text.trim()) : defaultAppConfig;
+      if (throwError) {
+        throw new Error(`无法找到配置文件：${configPath}，请检查~`);
+      } else {
+        return defaultAppConfig;
+      }
     }
-    const error = configError(config);
-    if (error || !config) throw new Error(error);
-    return normalizeSiteIcons(config);
-  } catch (error) {
-    // 下载失败要明确报错，不能让用户把示例误当成备份。读取失败也不回写原文件。
-    if (strict) throw error;
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      console.error(
-        "无法读取主页配置，暂时显示默认主页",
-        (error as Error).name
-      );
-    }
-    return defaultAppConfig;
   }
 }
 
-// 返回保存后的完整配置，方便编辑器同步数据库保留的字段。
-export async function setConfig(input: AppConfig): Promise<AppConfig | null> {
-  try {
-    const config = normalizeSiteIcons(input);
-    if (process.env.PG_DATABASE_URL) {
-      const { service } = await import("./service");
-      return await service.upsertConfig({ ...config, version: "latest" });
-    }
-    // 先在同一目录写完，再一次性替换。此时访问主页只会读到一份完整的配置。
-    const temporary = configPath + "." + randomUUID() + ".tmp";
+export async function setConfig(appConfig: AppConfig) {
+  if (IS_DATABASE) {
     try {
-      await writeFile(temporary, JSON.stringify(config, null, 2), {
-        flag: "wx",
+      const res = await Service.upsertConfig({
+        ...appConfig,
+        version: "latest",
       });
-      await rename(temporary, configPath);
-      return config;
+      return !!res;
     } catch (error) {
-      await unlink(temporary).catch(() => {});
-      throw error;
+      console.log(error, "errro>>");
+      return false;
     }
+  } else {
+    const appConfigStr = JSON.stringify(appConfig, null, 2);
+    const configPath = join(CONFIG_DIR, FILE_NAME);
+    console.log(
+      "Set File Config>>>",
+      configPath,
+      dateFormat(new Date(), "YYYY-MM-DD HH:mm:ss")
+    );
+    try {
+      writeFileSync(configPath, appConfigStr);
+      return true;
+    } catch (err) {
+      console.error(`写入失败：${err}，请检查~`);
+      return false;
+    }
+  }
+}
+
+export const transformConfig = (appConfig: AppConfig) => {
+  const {
+    sites = [],
+    layoutConfig = {},
+    sitesConfig = {},
+    keywords,
+    description,
+    favicon,
+    domain,
+    bgConfig,
+    globalStyle,
+    footer,
+    ...others
+  } = appConfig;
+
+  const primaryColor: string = globalStyle?.primaryColor || "#229fff";
+
+  /** 布局配置结构于对象中 */
+  const { istTransition = true, gapSize = "md", style } = layoutConfig;
+
+  /** 样式变量及样式 */
+  const varStyle: Record<string, string> = {
+    "--primary-color": primaryColor,
+  };
+
+  /** 处理站点 */
+  const index = sites.findIndex((v: Site) => !v.url);
+  let staticSites: Site[] = [],
+    modalSites: Site[] = [];
+  if (index > -1) {
+    if (!sitesConfig.modal) {
+      staticSites = sites.filter((_, i) => i !== index);
+    } else {
+      staticSites = sites.slice(0, index + 1);
+      modalSites = sites.slice(index + 1);
+    }
+  } else {
+    staticSites = sites;
+  }
+
+  /** 背景处理 */
+  let bgs: string[] = [],
+    mbgs: string[] = [];
+  if (!bgConfig?.bg) {
+    bgs.push("https://s2.loli.net/2024/06/21/euQ48saP7UgMyDr.webp");
+  } else if (typeof bgConfig.bg === "string") {
+    bgs.push(bgConfig.bg);
+  } else if (Array.isArray(bgConfig.bg)) {
+    bgs = bgConfig.bg;
+  }
+  if (!bgConfig?.mbg) {
+    mbgs.push("https://s2.loli.net/2024/06/21/59b6eRscAvQWHT1.webp");
+  } else if (typeof bgConfig.mbg === "string") {
+    mbgs.push(bgConfig.mbg);
+  } else if (Array.isArray(bgConfig.mbg)) {
+    mbgs = bgConfig.mbg;
+  }
+
+  let footers = 0;
+  if (typeof footer === "object" && footer.direction?.includes("col")) {
+    if (footer.ICP) ++footers;
+    if (footer.MPSICP) ++footers;
+    if (footer.text) ++footers;
+  }
+
+  return {
+    ...others,
+    footers,
+    footer,
+    bgConfig: { ...bgConfig, bgs, mbgs },
+    sitesConfig,
+    primaryColor,
+    globalStyle,
+    istTransition,
+    gapSize,
+    style,
+    varStyle,
+    staticSites,
+    modalSites,
+  };
+};
+
+export const mergeConfig = (appConfig: AppConfig) => {
+  return Object.assign({ ...defaultAppConfig }, appConfig);
+};
+
+export const getDbConfig = async (ver: string = "latest") => {
+  try {
+    return await Service.getConfigByVer(true, ver);
   } catch (error) {
-    console.error("保存主页配置失败", (error as NodeJS.ErrnoException).code);
+    const { code } = (error as Record<string, any>) || {};
+    if (code === "42703") {
+      Service.syncTable();
+    } else if (code === "42P01") {
+      Service.syncTable(true);
+    } else {
+      console.log("error>>>", error);
+    }
     return null;
   }
-}
+};

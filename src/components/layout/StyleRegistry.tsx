@@ -7,11 +7,12 @@
  */
 "use client";
 import { AppConfig } from "@/config/config";
-export default function StyleRegistry({
-  globalStyle,
-}: {
-  globalStyle?: AppConfig["globalStyle"];
-}) {
+import { ConfigProvider } from "@/providers";
+import { useContext } from "react";
+export default function StyleRegistry() {
+  const { appConfig } =
+    (useContext(ConfigProvider) as { appConfig: AppConfig }) || {};
+
   const defaultFont = `
     @font-face {
       font-family: HYTMR;
@@ -19,22 +20,20 @@ export default function StyleRegistry({
         format("woff2");
       font-weight: normal;
       font-style: normal;
-      font-display: swap;
     }
   `;
-  const { fonts, fallback } = globalStyle || {};
+  let { fonts, fallback } = appConfig.globalStyle || {};
 
-  if (fonts?.length || fallback) {
-    const arr: string[] = [];
-    const font = (fonts ?? []).reduce((prev, curr) => {
-      if (curr?.name) arr.push(curr.name);
+  if (fonts || fallback) {
+    const arr: any = [];
+    let font = fonts?.reduce((prev, curr) => {
+      arr.push(curr?.name);
       return `
             @font-face {
                 font-family: ${curr?.name};
                 src: url("${curr?.src}");
                 font-weight: normal;
                 font-style: normal;
-      font-display: swap;
             }
             ${prev}
         `;
@@ -45,7 +44,7 @@ export default function StyleRegistry({
         ${font}
         .mio-fonts {
           font-family: ${arr.length
-            ? [...arr, fallback].filter(Boolean).join(",")
+            ? arr.join(",") + "," + fallback
             : fallback
             ? `HYTMR, ${fallback}`
             : fallback};

@@ -1,6 +1,4 @@
-:root,
-.light,
-[data-theme="light"] {
+:root {
   --mio-main: 255, 255, 255;
 
   --mio-bg: 249, 249, 249;
@@ -11,7 +9,6 @@
   --mio-text-color: 51, 51, 51;
   --mio-text-default: 0, 0, 0;
 
-  --foreground-rgb: 0, 0, 0;
   --background-start-rgb: 214, 219, 220;
   --background-end-rgb: 255, 255, 255;
 
@@ -22,39 +19,27 @@
   --mio-message-error: 241, 52, 67;
 }
 
-/* 深浅色以站点开关为准，这样系统使用浅色时也能手动切到深色。 */
-.dark,
-[data-theme="dark"] {
-  color-scheme: dark;
-  --mio-main: 0, 0, 0;
+@media (prefers-color-scheme: dark) {
+  .dark,
+  [data-theme="dark"] {
+    /*dark*/
+    color-scheme: dark;
+    --mio-main: 0, 0, 0;
 
-  --mio-bg: 27, 29, 31;
-  --mio-out-bg: 44, 46, 47;
-  --mio-header-bg: 34, 36, 37;
-  --mio-aside-bg: 44, 46, 47;
+    --mio-bg: 27, 29, 31;
+    --mio-out-bg: 44, 46, 47;
+    --mio-header-bg: 34, 36, 37;
+    --mio-aside-bg: 44, 46, 47;
 
-  --mio-text-color: 198, 201, 207;
-  --mio-text-default: 255, 255, 255;
+    --mio-text-color: 198, 201, 207;
+    --mio-text-default: 255, 255, 255;
 
-  --foreground-rgb: 255, 255, 255;
-  --background-start-rgb: 0, 0, 0;
-  --background-end-rgb: 0, 0, 0;
-}
+    --background-start-rgb: 0, 0, 0;
+    --background-end-rgb: 0, 0, 0;
 
-/* HeroUI v2 的部分组件仍直接读取默认前缀。将这些变量指向同一套主题值。 */
-:root,
-.light,
-.dark,
-[data-theme] {
-  --heroui-font-size-tiny: var(--mio-font-size-tiny);
-  --heroui-font-size-small: var(--mio-font-size-small);
-  --heroui-font-size-medium: var(--mio-font-size-medium);
-  --heroui-font-size-large: var(--mio-font-size-large);
-  --heroui-line-height-tiny: var(--mio-line-height-tiny);
-  --heroui-line-height-small: var(--mio-line-height-small);
-  --heroui-line-height-medium: var(--mio-line-height-medium);
-  --heroui-line-height-large: var(--mio-line-height-large);
-  --heroui-radius-medium: var(--mio-radius-medium);
-  --heroui-border-width-medium: var(--mio-border-width-medium);
-  --heroui-foreground: var(--mio-foreground);
+    --mio-message-success: 24, 239, 48;
+    --mio-message-info: 28, 119, 255;
+    --mio-message-warning: 255, 192, 7;
+    --mio-message-error: 241, 52, 67;
+  }
 }

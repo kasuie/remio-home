@@ -6,21 +6,19 @@
  * @Description:
  */
 import { getConfig } from "@/lib/config";
-import { getAppearance } from "@/config/appearance";
 import { NextResponse } from "next/server";
 
 export const revalidate = 0;
 
 export const GET = async () => {
   const config = await getConfig();
-  const { backgroundColor } = getAppearance(config.globalStyle);
 
   return new NextResponse(
     JSON.stringify({
       name: config.name,
       short_name: config.name,
-      theme_color: backgroundColor,
-      background_color: backgroundColor,
+      theme_color: "#FFFFFF",
+      background_color: "#FFFFFF",
       display: "standalone",
       orientation: "portrait",
       start_url: "/",

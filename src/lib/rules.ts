@@ -1,3 +1,12 @@
+import { AppConfig } from "@/config/config";
+
+/*
+ * @Author: kasuie
+ * @Date: 2024-06-13 10:00:42
+ * @LastEditors: kasuie
+ * @LastEditTime: 2025-04-17 18:01:58
+ * @Description:
+ */
 export interface ItemsItem {
   label: string;
   value: string;
@@ -19,29 +28,11 @@ export interface RuleItem {
   default?: string | number | string[];
 }
 
-export function getSelectionKey(rule: RuleItem, value: unknown): string {
-  const fallback = Array.isArray(rule.default) ? rule.default[0] : rule.default;
-  const selected = Array.isArray(value) ? value[0] : value;
-  const key = String(selected ?? "");
-  // 旧版 loading 用布尔值。两个“无动画”的选项名不同，只在显示时取各自的默认值。
-  if (
-    rule.field === "loading" &&
-    typeof selected === "boolean" &&
-    !rule.items?.some((item) => item.value === key)
-  ) {
-    if (selected && rule.items?.some((item) => item.value === "wave"))
-      return "wave";
-    return String(fallback ?? "");
-  }
-  return key || String(fallback ?? "");
-}
-
 const mainRules: RuleItem[] = [
   {
     field: "favicon",
     isRequired: false,
-    label: "站点图标地址",
-    desc: "显示在浏览器标签页上",
+    label: "站点图标",
   },
   {
     field: "name",
@@ -56,14 +47,12 @@ const mainRules: RuleItem[] = [
   {
     field: "description",
     isRequired: false,
-    label: "站点简介",
-    desc: "搜索结果中可能展示这段文字",
+    label: "站点描述性信息",
   },
   {
     field: "subTitle",
     isRequired: false,
-    label: "主页副标题",
-    desc: "填写固定文字，或填入一言（hitokoto）接口地址来显示随机句子",
+    label: "站点次标题",
   },
   {
     controlKey: "list",
@@ -72,14 +61,9 @@ const mainRules: RuleItem[] = [
     label: "社媒链接",
     items: [
       { label: "标题", value: "title", controlKey: "input" },
-      { label: "内置图标颜色", value: "color", controlKey: "input" },
-      { label: "跳转链接", value: "url", controlKey: "input" },
-      {
-        label: "图标名称或图片地址",
-        value: "icon",
-        controlKey: "input",
-        desc: "可填写 github、qq、email 等内置图标名称",
-      },
+      { label: "颜色", value: "color", controlKey: "input" },
+      { label: "链接", value: "url", controlKey: "input" },
+      { label: "图标链接", value: "icon", controlKey: "input" },
     ],
   },
   {
@@ -90,7 +74,7 @@ const mainRules: RuleItem[] = [
     items: [
       { label: "标题", value: "title", controlKey: "input" },
       { label: "描述", value: "desc", controlKey: "input" },
-      { label: "站点地址", value: "url", controlKey: "input" },
+      { label: "链接", value: "url", controlKey: "input" },
       { label: "图标链接", value: "icon", controlKey: "input" },
     ],
   },
@@ -109,17 +93,17 @@ const globalStyleRules: RuleItem[] = [
     isRequired: false,
     label: "主题设置",
     items: [
-      { label: "浅色", value: "light" },
-      { label: "深色", value: "dark" },
-      { label: "允许访客切换", value: "switcher" },
+      { label: "亮色", value: "light" },
+      { label: "暗色", value: "dark" },
+      { label: "手动切换", value: "switcher" },
     ],
     default: ["light"],
   },
   {
     field: "fallback",
     isRequired: false,
-    label: "备用字体",
-    desc: "自定义字体无法显示时使用，例如微软雅黑",
+    label: "次要字体",
+    desc: "系统自带字体，优先级低低于自定义字体，作字体垫片",
   },
   {
     controlKey: "list",
@@ -128,15 +112,15 @@ const globalStyleRules: RuleItem[] = [
     label: "自定义字体",
     items: [
       { label: "字体名称", value: "name", controlKey: "input" },
-      { label: "字体文件地址", value: "src", controlKey: "input" },
+      { label: "字体资源路径", value: "src", controlKey: "input" },
     ],
   },
   {
     controlKey: "checkbox",
     field: "$boolean",
     isRequired: false,
-    label: "天气信息",
-    items: [{ label: "显示当地天气", value: "weather" }],
+    label: "启用效果",
+    items: [{ label: "显示地理天气", value: "weather" }],
   },
 ];
 
@@ -144,12 +128,12 @@ const avatarRules: RuleItem[] = [
   {
     field: "src",
     isRequired: false,
-    label: "头像图片地址",
+    label: "头像资源路径",
   },
   {
     field: "size",
     isRequired: true,
-    label: "头像尺寸（像素）",
+    label: "头像尺寸",
     controlProps: {
       type: "number",
       min: 0,
@@ -161,7 +145,7 @@ const avatarRules: RuleItem[] = [
     isRequired: false,
     label: "圆角程度",
     items: [
-      { label: "圆形", value: "full" },
+      { label: "100%", value: "full" },
       { label: "24px", value: "3xl" },
       { label: "12px", value: "xl" },
       { label: "8px", value: "lg" },
@@ -186,7 +170,7 @@ const avatarRules: RuleItem[] = [
     controlKey: "radio",
     field: "hoverAnimate",
     isRequired: false,
-    label: "鼠标悬停动画",
+    label: "头像hover动画",
     items: [
       { label: "无动画", value: "none" },
       { label: "上移", value: "top" },
@@ -198,13 +182,13 @@ const avatarRules: RuleItem[] = [
     controlKey: "checkbox",
     field: "$boolean",
     isRequired: false,
-    label: "头像显示",
+    label: "启用效果",
     items: [
-      { label: "隐藏头像", value: "hidden" },
+      { label: "隐藏组件", value: "hidden" },
       {
-        label: "头像独占右栏",
+        label: "头像单独在右侧",
         value: "aloneRight",
-        desc: "仅在横向布局的宽屏下生效",
+        desc: "layoutConfig.style为horizontal生效",
       },
     ],
   },
@@ -215,62 +199,77 @@ const layoutRules: RuleItem[] = [
     controlKey: "select",
     field: "gapSize",
     isRequired: false,
-    label: "区块间距",
+    label: "布局组件间隔",
     items: [
-      { label: "宽松", value: "lg" },
-      { label: "标准", value: "md" },
-      { label: "紧凑", value: "sm" },
+      { label: "组件间隙48px", value: "lg" },
+      { label: "组件间隙32px", value: "md" },
+      { label: "组件间隙30px", value: "sm" },
     ],
     default: "md",
+  },
+  {
+    controlKey: "select",
+    field: "style",
+    isRequired: false,
+    label: "布局风格",
+    items: [
+      { label: "horizontal", value: "horizontal" },
+      { label: "vertical", value: "vertical" },
+    ],
+    default: "vertical",
   },
   {
     controlKey: "checkbox",
     field: "$boolean",
     isRequired: false,
-    label: "页面动画",
-    items: [{ label: "播放区块入场动画", value: "istTransition" }],
+    label: "启用效果",
+    items: [{ label: "渲染过渡动画", value: "istTransition" }],
     default: ["istTransition"],
   },
 ];
-
-// 未设置的背景沿用默认图片，手动清空才保存空数组。输入末尾的分号要保留，方便继续添加地址。
-function resourceLinks(value: string | string[] | undefined, input = false) {
-  if (input) return Array.isArray(value) ? value.join(";") : value;
-  if (typeof value !== "string") return value;
-  return value.trim() ? value.split(";") : [];
-}
-
-const backgroundHint =
-  "支持图片和视频，多个地址用英文分号（;）隔开。清空后只显示底色。";
 
 const bgRules: RuleItem[] = [
   {
     field: "bg",
     isRequired: false,
-    label: "桌面端背景地址",
-    transform: resourceLinks,
+    label: "pc背景图",
+    transform: (val: any, input?: boolean) => {
+      if (!val) return val;
+      if (input) {
+        return Array.isArray(val) ? val.join(";") : val;
+      } else {
+        return val.split(";");
+      }
+    },
     default: "https://s2.loli.net/2024/06/21/euQ48saP7UgMyDr.webp",
-    desc: backgroundHint,
+    desc: "多张背景请以英文分号';'分隔",
   },
   {
     field: "mbg",
     isRequired: false,
-    label: "移动端背景地址",
-    transform: resourceLinks,
+    label: "移动端背景图",
+    transform: (val: any, input?: boolean) => {
+      if (!val) return val;
+      if (input) {
+        return Array.isArray(val) ? val.join(";") : val;
+      } else {
+        return val.split(";");
+      }
+    },
     default: "https://s2.loli.net/2024/06/21/59b6eRscAvQWHT1.webp",
-    desc: backgroundHint,
+    desc: "多张背景请以英文分号';'分隔",
   },
   {
     field: "audio",
     isRequired: false,
-    label: "背景音乐地址",
-    desc: "填写音频文件地址，留空则不单独播放音乐",
+    label: "音频",
+    desc: "背景播放的音频",
   },
   {
     field: "bgStyle",
     isRequired: false,
-    label: "飘落特效",
-    desc: "填 sakura 显示樱花，填 snow 显示雪花，也可填写图片地址。留空关闭。",
+    label: "背景飘浮",
+    desc: "内置sakura(樱花)，snow(雪花)",
   },
   {
     controlKey: "select",
@@ -288,8 +287,8 @@ const bgRules: RuleItem[] = [
   {
     field: "cardOpacity",
     isRequired: false,
-    label: "卡片背景不透明度",
-    desc: "0 为完全透明，1 为完全不透明，默认 0.1",
+    label: "卡片的透明度",
+    desc: "0-1之间，默认0.3",
     controlProps: {
       type: "number",
       max: 1,
@@ -301,8 +300,8 @@ const bgRules: RuleItem[] = [
   {
     field: "carouselGap",
     isRequired: false,
-    label: "轮播间隔（秒）",
-    desc: "默认 5 秒，最短 3 秒",
+    label: "图片轮播间隔时间",
+    desc: "单位s(秒)，默认5s，最小3s",
     controlProps: {
       type: "number",
       min: 3,
@@ -313,7 +312,7 @@ const bgRules: RuleItem[] = [
     controlKey: "select",
     field: "transitionStyle",
     isRequired: false,
-    label: "背景切换动画",
+    label: "图片轮播过渡动画",
     items: [
       { label: "默认", value: "default" },
       { label: "向下", value: "toBottom" },
@@ -328,8 +327,8 @@ const bgRules: RuleItem[] = [
   {
     field: "transitionTime",
     isRequired: false,
-    label: "切换动画时长（秒）",
-    desc: "默认 0.7 秒",
+    label: "图片轮播过渡时间",
+    desc: "单位s(秒)，默认0.7s",
     controlProps: {
       type: "number",
     },
@@ -339,12 +338,11 @@ const bgRules: RuleItem[] = [
     controlKey: "checkbox",
     field: "$boolean",
     isRequired: false,
-    label: "背景效果",
+    label: "启用效果",
     items: [
-      { label: "自动轮播背景", value: "carousel" },
-      { label: "背景图片缓慢缩放", value: "autoAnimate" },
+      { label: "图片轮播", value: "carousel" },
+      { label: "背景图动画", value: "autoAnimate" },
     ],
-    default: ["carousel"],
   },
 ];
 
@@ -352,45 +350,45 @@ const footerRules: RuleItem[] = [
   {
     field: "text",
     isRequired: false,
-    label: "页脚文字",
+    label: "展示文字",
   },
   {
     field: "url",
     isRequired: false,
-    label: "页脚文字链接",
+    label: "文字的链接",
   },
   {
     field: "ICP",
     isRequired: false,
-    label: "ICP 备案号",
-    desc: "点击备案号可打开工信部备案查询页",
+    label: "备案号",
+    desc: "填写后会链接到工信部",
   },
   {
     field: "MPSICP",
     isRequired: false,
-    label: "公安联网备案号",
-    desc: "请填写完整备案号，方便访客查询备案信息",
+    label: "公安部备案号",
+    desc: "填写后会链接到公安部",
   },
   {
     controlKey: "select",
     field: "direction",
     isRequired: false,
-    label: "页脚排列方式",
+    label: "元素排列方式",
     items: [
       { label: "垂直排列", value: "col" },
       { label: "水平排列", value: "row" },
       { label: "反向垂直排列", value: "col-reverse" },
       { label: "反向水平排列", value: "row-reverse" },
     ],
-    desc: "默认垂直排列",
+    desc: "默认col",
     default: "col",
   },
   {
     controlKey: "checkbox",
     field: "$boolean",
     isRequired: false,
-    label: "页脚链接",
-    items: [{ label: "在文字旁显示外链图标", value: "isExternal" }],
+    label: "启用效果",
+    items: [{ label: "链接图标", value: "isExternal" }],
   },
 ];
 
@@ -410,47 +408,35 @@ const sitesRules: RuleItem[] = [
     controlKey: "select",
     field: "direction",
     isRequired: false,
-    label: "卡片图标与标题排列方式",
+    label: "卡片排列方式",
     items: [
       { label: "垂直排列", value: "col" },
       { label: "水平排列", value: "row" },
     ],
-    desc: "仅用于翻转卡片，默认垂直排列",
+    desc: "默认col，cardStyle为flip生效",
     default: "col",
   },
   {
     field: "modalTitle",
     isRequired: false,
-    label: "更多站点弹窗标题",
+    label: "modal的标题",
   },
   {
     field: "modalTips",
     isRequired: false,
-    label: "更多站点弹窗说明",
+    label: "modal次标题",
   },
   {
     controlKey: "checkbox",
     field: "$boolean",
     isRequired: false,
-    label: "站点显示与交互",
+    label: "启用效果",
     items: [
-      { label: "隐藏站点列表", value: "hidden" },
-      {
-        label: "悬停时模糊其他卡片",
-        value: "hoverBlur",
-        desc: "仅用于默认卡片",
-      },
-      {
-        label: "悬停时缩小其他卡片",
-        value: "hoverScale",
-        desc: "仅用于默认卡片",
-      },
-      { label: "悬停时翻转卡片", value: "hoverFlip", desc: "仅用于翻转卡片" },
-      {
-        label: "启用更多站点弹窗",
-        value: "modal",
-        desc: "在站点链接中留空一项地址，该项会成为入口，后续站点显示在弹窗中。",
-      },
+      { label: "隐藏该组件", value: "hidden" },
+      { label: "hover状态模糊", value: "hoverBlur" },
+      { label: "hover状态伸缩", value: "hoverScale" },
+      { label: "卡片是否可翻转", value: "hoverFlip" },
+      { label: "是否显示modal", value: "modal" },
     ],
     default: ["hoverFlip"],
   },
@@ -461,7 +447,7 @@ const subTitleRules: RuleItem[] = [
     controlKey: "select",
     field: "loading",
     isRequired: false,
-    label: "文字入场动画",
+    label: "出现动画",
     items: [
       { label: "无动画", value: "none" },
       { label: "波浪渐入", value: "wave" },
@@ -471,8 +457,8 @@ const subTitleRules: RuleItem[] = [
   {
     field: "typingGap",
     isRequired: false,
-    label: "一言停留时间（秒）",
-    desc: "循环打字时，默认停留 10 秒，最短 3 秒",
+    label: "一言间隔多久开始清除",
+    desc: "单位秒(s)，默认为10s，最小3s",
     controlProps: {
       type: "number",
       min: 3,
@@ -484,49 +470,49 @@ const subTitleRules: RuleItem[] = [
     controlKey: "select",
     field: "style",
     isRequired: false,
-    label: "文字显示方式",
+    label: "样式风格",
     items: [
-      { label: "主页副标题", value: "default" },
-      { label: "个人介绍", value: "desc" },
+      { label: "默认", value: "default" },
+      { label: "介绍风格", value: "desc" },
     ],
     default: "default",
-    desc: "横向布局可选个人介绍，竖向布局始终显示主页副标题",
+    desc: "layoutConfig.style 为 horizontal 生效",
   },
   {
     field: "desc",
     isRequired: false,
-    label: "介绍正文",
-    desc: "选择个人介绍后显示在标题下方，用英文分号（;）换行",
+    label: "简要的描述",
+    desc: "subTitleConfig.style 为 desc 生效，如果需要分行展示以;分隔",
   },
   {
     field: "content",
     isRequired: false,
-    label: "介绍标题",
-    desc: "选择个人介绍后以大字显示，用英文分号（;）换行",
+    label: "详细描述内容",
+    desc: "subTitleConfig.style 为 desc 生效，如果需要分行展示以;分隔",
   },
   {
     field: "gapDelay",
     isRequired: false,
-    label: "逐字渐入间隔（秒）",
+    label: "单个文字出现间隔",
     controlProps: {
       type: "number",
       step: "0.01",
     },
     default: 0.05,
-    desc: "波浪渐入时每个字之间的间隔，默认 0.05 秒",
+    desc: "单位秒(s)，默认0.05s，搭配loading属性定义动画",
   },
   {
     controlKey: "checkbox",
     field: "$boolean",
     isRequired: false,
-    label: "副标题与一言效果",
+    label: "启用效果/功能",
     items: [
       { label: "爱心图标", value: "heart" },
-      { label: "一言打字效果", value: "typing" },
-      { label: "循环切换一言", value: "loopTyping", desc: "需开启打字效果" },
+      { label: "打字效果", value: "typing" },
+      { label: "打字循环", value: "loopTyping", desc: "开启打字效果生效" },
       { label: "文字阴影", value: "shadow" },
-      { label: "显示打字光标", value: "typingCursor", desc: "需开启打字效果" },
-      { label: "显示一言出处", value: "showFrom" },
+      { label: "打字光标", value: "typingCursor", desc: "开启打字效果生效" },
+      { label: "显示来源", value: "showFrom" },
     ],
     default: ["heart", "typingCursor", "showFrom"],
   },
@@ -537,7 +523,7 @@ const socialRules: RuleItem[] = [
     controlKey: "select",
     field: "loading",
     isRequired: false,
-    label: "社媒图标入场动画",
+    label: "出现动画",
     items: [
       { label: "无动画", value: "default" },
       { label: "波浪渐入", value: "wave" },
@@ -548,8 +534,8 @@ const socialRules: RuleItem[] = [
     controlKey: "checkbox",
     field: "$boolean",
     isRequired: false,
-    label: "图标效果",
-    items: [{ label: "持续播放涟漪动画", value: "ripple" }],
+    label: "启用效果/功能",
+    items: [{ label: "涟漪动画", value: "ripple" }],
     default: ["ripple"],
   },
 ];
@@ -558,20 +544,20 @@ const slidersRules: RuleItem[] = [
   {
     field: "title",
     isRequired: false,
-    label: "技能区标题",
-    desc: "留空时隐藏标题",
+    label: "标题",
+    desc: "为空不展示",
   },
   {
     field: "color",
     isRequired: false,
-    label: "进度条默认颜色",
+    label: "进度条颜色",
     default: "#fff",
   },
   {
     field: "column",
     isRequired: false,
-    label: "每行最多显示的列数",
-    desc: "可填 2 至 4，手机上自动改为单列",
+    label: "一行展示几列",
+    desc: "2-4的范围，默认2",
     controlProps: {
       type: "number",
       min: 2,
@@ -583,19 +569,19 @@ const slidersRules: RuleItem[] = [
     controlKey: "checkbox",
     field: "$boolean",
     isRequired: false,
-    label: "技能显示",
-    items: [{ label: "隐藏技能区", value: "hidden" }],
+    label: "启用效果/功能",
+    items: [{ label: "隐藏该组件", value: "hidden" }],
   },
   {
     controlKey: "list",
     field: "data",
     isRequired: false,
-    label: "技能",
+    label: "技能数据",
     items: [
-      { label: "技能名称", value: "title", controlKey: "input" },
-      { label: "进度条颜色", value: "color", controlKey: "input" },
+      { label: "标题", value: "title", controlKey: "input" },
+      { label: "颜色", value: "color", controlKey: "input" },
       {
-        label: "熟练度（0 至 100）",
+        label: "掌握程度",
         value: "value",
         controlKey: "input",
         controlProps: {
@@ -613,28 +599,42 @@ const resourcesRules: RuleItem[] = [
   {
     field: "css",
     isRequired: false,
-    label: "自定义样式表地址（CSS）",
-    transform: resourceLinks,
+    label: "自定义css",
+    transform: (val: any, input?: boolean) => {
+      if (!val) return val;
+      if (input) {
+        return Array.isArray(val) ? val.join(";") : val;
+      } else {
+        return val.split(";");
+      }
+    },
     default: [],
-    desc: "多个文件地址用英文分号（;）隔开",
+    desc: "多个css资源请以';'分隔",
   },
   {
     field: "js",
     isRequired: false,
-    label: "自定义脚本地址（JavaScript）",
-    transform: resourceLinks,
+    label: "自定义js",
+    transform: (val: any, input?: boolean) => {
+      if (!val) return val;
+      if (input) {
+        return Array.isArray(val) ? val.join(";") : val;
+      } else {
+        return val.split(";");
+      }
+    },
     default: [],
-    desc: "多个文件地址用英文分号（;）隔开",
+    desc: "多个js资源请以';'分隔",
   },
   {
     field: "bodyHtml",
     isRequired: false,
-    label: "主页附加内容（HTML）",
+    label: "自定义body元素",
     controlKey: "textarea",
     controlProps: {
       type: "textarea",
     },
-    desc: "填写 HTML 代码，内容会显示在主页正文之后",
+    desc: "将以html文本渲染",
   },
 ];
 
@@ -651,3 +651,167 @@ export const AppRules = [
   { title: "技能设置", rules: slidersRules, field: "sliders" },
   { title: "资源设置", rules: resourcesRules, field: "resources" },
 ];
+
+export const defaultAppConfig: AppConfig = {
+  name: "我的主页✨",
+  favicon: "/favicon.ico",
+  keywords: "remio,rem,mio,C.C.,KASUIE,个人主页,主页",
+  description: "KASUIEの次元，兴趣至上，内容随缘，个人主页",
+  domain: "",
+  avatarConfig: {
+    src: "https://s2.loli.net/2024/06/19/8zlOyDUnGjXeHpi.webp",
+    size: 150,
+    round: "full",
+    hoverAnimate: "top",
+    style: "glint",
+  },
+  bgConfig: {
+    bg: "https://s2.loli.net/2024/06/21/euQ48saP7UgMyDr.webp",
+    mbg: "https://s2.loli.net/2024/06/21/59b6eRscAvQWHT1.webp",
+    bgStyle: "snow",
+    blur: "sm",
+    cardOpacity: 0.1,
+    carousel: true,
+    carouselGap: 5,
+    transitionTime: 0.7,
+    transitionStyle: "default",
+    autoAnimate: false,
+  },
+  globalStyle: {
+    theme: "light",
+    primaryColor: "#229fff",
+    fallback: "",
+    fonts: [],
+    weather: false,
+  },
+  layoutConfig: {
+    gapSize: "md",
+    style: "vertical",
+    istTransition: true,
+  },
+  subTitle: "https://v1.hitokoto.cn?c=a&c=b&c=c",
+  subTitleConfig: {
+    typing: false,
+    loading: "",
+    loopTyping: false,
+    shadow: false,
+    typingCursor: true,
+    typingGap: 10,
+    heart: true,
+    showFrom: true,
+    style: "",
+    gapDelay: 0.05,
+    content: "Hello💫",
+    desc: "这里是我の主页",
+  },
+  links: [
+    {
+      title: "qq",
+      color: "#dfba00",
+      url: "http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=zIvBSvLDRr4MvqFSHcioDwS090ljUYHT&authKey=THHoVVpDZWHfnpZoNf57rDWzwrXmTWtnlN70ljCM6cG9eZ5KTIJcTxrvc7%2B7YdVI&noverify=0&group_code=793752494",
+      icon: "qq",
+    },
+    {
+      title: "github",
+      color: "#000000",
+      url: "https://github.com/kasuie",
+      icon: "github",
+    },
+    {
+      title: "email",
+      color: "#fd3232",
+      url: "mailto:i@kasuie.cc",
+      icon: "email",
+    },
+    {
+      title: "bilibili",
+      color: "#0088cc",
+      url: "https://space.bilibili.com/85447052",
+      icon: "bilibili",
+    },
+  ],
+  sites: [
+    {
+      icon: "https://cs.kasuie.cc/icons/d5570e8a-a826-47be-91b2-f6949b743111.webp!cover",
+      title: "KASUIEの次元",
+      url: "https://kasuie.cc",
+      desc: "博客主页",
+    },
+    {
+      icon: "https://cs.kasuie.cc/icons/1419ac35-0a57-4359-bb2f-55a26fc52bd8.png!cover",
+      title: "Mio 导航",
+      url: "https://nav.kasuie.cc",
+      desc: "Mio 网站导航",
+    },
+    {
+      icon: "https://cs.kasuie.cc/icons/a8cb45a8-c0ec-41e7-ab8f-ff4fe8817230.jpg!cover",
+      title: "KASUIEのAI",
+      url: "https://ai.kasuie.cc",
+      desc: "ChatGPT",
+    },
+    {
+      icon: "https://cs.kasuie.cc/icons/1419ac35-0a57-4359-bb2f-55a26fc52bd8.png!cover",
+      title: "KASUIEの库",
+      url: "https://dist.kasuie.cc",
+      desc: "网盘挂载程序",
+    },
+    {
+      icon: "https://cs.kasuie.cc/icons/0d2e7fe7-3cca-4989-9bb4-4a39cee77801.png!cover",
+      title: "KASUIEの图床",
+      url: "https://upload.kasuie.cc",
+      desc: "图床服务",
+    },
+    {
+      icon: "https://cs.kasuie.cc/icons/d5570e8a-a826-47be-91b2-f6949b743111.webp!cover",
+      title: "监控服务",
+      url: "https://status.kasuie.cc/status",
+      desc: "服务程序监控",
+    },
+    {
+      icon: "https://cs.kasuie.cc/icons/d5570e8a-a826-47be-91b2-f6949b743111.webp!cover",
+      title: "KASUIEのDocs",
+      url: "https://docs.kasuie.cc",
+      desc: "文档服务",
+    },
+    {
+      icon: "https://cs.kasuie.cc/icons/1419ac35-0a57-4359-bb2f-55a26fc52bd8.png!cover",
+      title: "喜好生成表",
+      url: "https://like.kasuie.cc",
+      desc: "个人喜好生成表",
+    },
+  ],
+  sitesConfig: {
+    hidden: false,
+    cardStyle: "",
+    hoverBlur: false,
+    hoverScale: false,
+    hoverFlip: true,
+    direction: "",
+    modal: false,
+    modalTips: "",
+    modalTitle: "",
+  },
+  socialConfig: {
+    loading: "default",
+    ripple: true,
+  },
+  sliders: {
+    data: [],
+    title: "技能加点",
+    color: "#fff",
+    hidden: true,
+    column: 2,
+  },
+  footer: {
+    text: "© 2020 - 2024 By KASUIE",
+    url: "https://kasuie.cc",
+    ICP: "ICP备xxxxxxxx号",
+    direction: "col-reverse",
+    isExternal: true,
+  },
+  resources: {
+    css: [],
+    js: [],
+    bodyHtml: "",
+  },
+};

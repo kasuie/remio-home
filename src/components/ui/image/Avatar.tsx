@@ -6,16 +6,10 @@
  * @Description:
  */
 "use client";
-import type { AvatarConfig } from "@/config/config";
-import { type ImageProps, Image } from "./Image";
+import { AvatarConfig } from "@/config/config";
+import { ImageProps, Image } from "./Image";
 import { motion } from "framer-motion";
-import { clsx } from "@kasuie/utils";
-
-const rippleAnimations = [
-  "animate-[mio-ping_2s_0.3s_ease-in-out_infinite]",
-  "animate-[mio-ping_2s_0.7s_ease-in-out_infinite]",
-  "animate-[mio-ping_2s_1s_ease-in_infinite]",
-];
+import { clsx, transitions } from "@kasuie/utils";
 
 export type AvatarProps = {
   warpClass?: string;
@@ -43,53 +37,43 @@ export function Avatar({
   className,
   ...imageProps
 }: AvatarProps) {
-  // 主页头像先按配置占好正方形，避免长图加载后撑高页面。小图标仍按各自的宽高显示。
   return (
     <motion.div
-      style={size ? { width: Number(size) } : undefined}
       className={clsx(
-        "relative top-0 z-[1] inline-block rotate-0 cursor-pointer transition-[top,rotate] duration-500 ease-in-out",
+        "relative top-0 z-[1] inline-block rotate-0 cursor-pointer transition-[top,transform] duration-500 ease-in-out md:max-w-none",
         {
-          "aspect-square max-w-full": !!size,
-          "max-md:max-w-32": layoutStyle === "horizontal",
           "hover:top-[-10px]": hoverAnimate == "top",
-          "hover:rotate-360!": hoverAnimate == "rotate",
+          "hover:!rotate-[360deg] ": hoverAnimate == "rotate",
           "animate-[light_4s_ease-in-out_infinite]": animateStyle == "glint",
           "rounded-full": !round || round == "full",
           "rounded-3xl": round == "3xl",
           "rounded-xl": round == "xl",
-          "rounded-xs": round == "sm",
+          "rounded-sm": round == "sm",
           "rounded-md": round == "md",
           "rounded-lg": round == "lg",
+          "max-w-32": layoutStyle === "horizontal",
           [`${warpClass}`]: warpClass,
         }
       )}
       {...(isShowMotion ? motions : {})}
     >
-      {/* 涟漪贴住头像容器的四边，手机上文字居中时，圆心也不会跟着偏移。 */}
-      {animateStyle === "wave" &&
-        rippleAnimations.map((animation) => (
-          <span
-            key={animation}
-            aria-hidden="true"
-            className={clsx(
-              "pointer-events-none absolute inset-0 rounded-full bg-white opacity-0 motion-reduce:hidden dark:bg-black",
-              animation
-            )}
-          />
-        ))}
+      {animateStyle === "wave" && (
+        <>
+          <span className="absolute inline-flex h-full w-full animate-[mio-ping_2s_0.3s_ease-in-out_infinite] rounded-full bg-white duration-300 dark:bg-black "></span>
+          <span className="absolute inline-flex h-full w-full animate-[mio-ping_2s_0.7s_ease-in-out_infinite] rounded-full bg-white duration-300 dark:bg-black"></span>
+          <span className="absolute inline-flex h-full w-full animate-[mio-ping_2s_1s_ease-in_infinite] rounded-full bg-white dark:bg-black"></span>
+        </>
+      )}
       <Image
         alt={alt || "image"}
         src={src}
         width={size || width}
         height={size || height}
-        className={clsx(className, "z-[1]", {
-          "absolute inset-0 size-full object-cover": !!size,
-          relative: !size,
+        className={clsx(`${className || ""} relative z-[1]`, {
           "rounded-full": !round || round == "full",
           "rounded-3xl": round == "3xl",
           "rounded-xl": round == "xl",
-          "rounded-xs": round == "sm",
+          "rounded-sm": round == "sm",
           "rounded-md": round == "md",
           "rounded-lg": round == "lg",
         })}

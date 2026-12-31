@@ -78,9 +78,9 @@ docker run --name remio-home -p 3004:3000 --env-file ./.env -v ./config:/remio-h
 
 - 自定义
 
-首次启动可以保留空的 `./config` 目录，主页会显示默认配置。在线编辑时请挂载整个目录，并确保容器用户（UID 1001）能在里面创建文件和重命名文件。保存时程序会先写完临时文件，再替换 `config.json`，避免刷新时读到只写了一半的文件。
+在当前目录下，刷新一下，应该会有一个你挂载的配置目录（`/config`），修改一下该目录的权限为`777`,这样才能进行在线配置修改：`sudo chmod  -R 777 ./config`.
 
-配置 `PASSWORD` 后访问站点的 `/config`，验证通过即可编辑。第一次保存会创建 `config.json`。如果已有文件损坏，主页会临时使用默认配置，请先备份并修复原文件，再从后台保存。
+然后进入该目录新建`config.json`文件，就可以在线编辑了，在线上地址后面加上`/config`进行访问，首次输入刚刚环境变量设置的密码验证通过后可以进行查看编辑配置。
 
 当然你也可以在服务器上编辑`config.json`文件里，直接填写你站点的配置信息。
 
@@ -180,12 +180,12 @@ docker-compose up -d remio-home
 
 | 字段            | 类型            | 必填 | 说明                                                                                                   |
 | --------------- | --------------- | ---- | ------------------------------------------------------------------------------------------------------ |
-| bg              | string/string[] | 否   | 桌面端背景图片或视频地址，设为 `[]` 时只显示全局底色 |
-| mbg             | string/string[] | 否   | 移动端背景图片或视频地址，设为 `[]` 时只显示全局底色 |
+| bg              | string/string[] | 否   | pc背景资源链接                                                                                         |
+| mbg             | string/string[] | 否   | 移动端背景资源链                                                                                       |
 | audio           | string          | 否   | 背景音乐                                                                                               |
 | bgStyle         | string          | 否   | 背景飘浮风格。可选值：`sakura`(樱花) 或 `snow`：(雪花)，也可自行填写飘浮物资源图片                     |
 | blur            | string          | 否   | 背景模糊程度，可选`none`,`sm`,`md`和`lg`，默认`sm`                                                     |
-| cardOpacity     | number          | 否   | 卡片不透明度，`0` 为透明，`1` 为不透明，默认 `0.1`。大于 `0.25` 时改用深色底，方便阅读白字。 |
+| cardOpacity     | number          | 否   | 卡片的透明度，`0-1`之间，默认`0.1`                                                                     |
 | carousel        | boolean         | 否   | 开启图片轮播，背景图片数大于1生效，默认`true`                                                          |
 | carouselGap     | number          | 否   | 图片轮播间隔时间，单位s(秒)，默认`5s`，最小`3s`                                                        |
 | transitionTime  | number          | 否   | 图片轮播过渡时间，单位s(秒)，默认`0.7s`                                                                |
@@ -197,39 +197,13 @@ docker-compose up -d remio-home
 | 字段          | 类型    | 必填 | 说明                                                  |
 | ------------- | ------- | ---- | ----------------------------------------------------- |
 | istTransition | boolean | 否   | 是否开启渲染过渡动画，默认开启                        |
-| gapSize       | string  | 否   | 区块间距，可选 `sm`、`md`、`lg`，默认 `md` |
-| style         | string  | 否   | 布局 ID，可选 `vertical`（默认）、`horizontal` |
-| options       | object  | 否   | 每种布局独有的设置，按布局 ID 分开存放 |
-
-在 `/config` 的「布局设置」里切换布局，也可以只修改配置文件中的 `layoutConfig`。头像、简介、链接和技能共用同一份内容。切换布局会保留其他布局的设置，未识别的布局会临时显示为竖版。已有横版和竖版配置可以直接使用。
-
-上传配置前建议先下载备份。文件模式会替换整份配置，PostgreSQL 模式只更新上传文件包含的顶层字段。例如省略 `layoutConfig` 会保留数据库中的布局，提供这个字段则会替换它的全部内容，包括 `options`。
-
-例如，要使用横向布局并加大区块间距，可将下面这段合并到现有配置中。
-
-```json
-{
-  "layoutConfig": {
-    "style": "horizontal",
-    "gapSize": "lg"
-  }
-}
-```
-
-内置的横版和竖版都可以省略 `options`。
+| gapSize       | string  | 否   | 布局，可选`sm`,`md`和`lg`，默认`sm`                   |
+| style         | string  | 否   | 布局风格，可选`horizontal`,`vertical`，默认`vertical` |
 
 #### GlobalStyle 类型说明
 
-在 `/config` 的「开屏与底色」里选择加载时的动画和底色。主页准备好后，默认直接显示。想让画面从中心向前推进，在「开屏过渡」中选择「穿梭」，猫猫打字和星轨都能搭配。选择「双开门」时，还可以在「主页入场」设置模糊和缩放效果。点击「预览过渡」查看效果，再点「保存设置」。访客在系统里开启「减少动态效果」时，主页会跳过过渡。
-
-开屏和主页共用底色，图片或视频会覆盖它。要一直显示纯色，可在「背景设置」里清空对应设备的背景地址。直接编辑配置文件时，把 `bgConfig.bg`（电脑）或 `bgConfig.mbg`（手机）设为 `[]`，省略字段仍会使用默认背景。
-
 | 字段         | 类型                             | 必填 | 说明                                                                                               |
 | ------------ | -------------------------------- | ---- | -------------------------------------------------------------------------------------------------- |
-| loader       | string                           | 否   | 开屏动画，可选 `cat`（猫猫打字，默认）或 `orbit`（星轨） |
-| loaderTransition | string                       | 否   | 开屏过渡，可选 `none`（无过渡，默认）、`doors`（双开门）或 `warp`（穿梭） |
-| homeReveal   | string                           | 否   | 主页入场效果，仅在双开门时生效，可搭配任意开屏动画。可选 `none`（无效果，默认）、`blur`（模糊渐清）、`zoom`（放大还原）或 `blurZoom`（模糊与缩放） |
-| backgroundColor | string                        | 否   | 开屏和主页底色，支持 `#RGB`、`#RRGGBB`，默认纯黑 `#000000` |
 | fonts        | [FontItem[]](#FontItem-类型说明) | 否   | 自定义字体数组                                                                                     |
 | fallback     | string                           | 否   | 次要字体，优先级低于自定义字体，做字体垫片                                                         |
 | primaryColor | string                           | 否   | 主题色，十六进制颜色值，默认`#229fff`（蓝色），~没啥大用的样子~                                    |
@@ -303,7 +277,7 @@ docker-compose up -d remio-home
 | data   | [Slider[]](#Slider-类型说明) | 否   | 数据数组                         |
 | title  | string                       | 否   | 标题，为空不展示                 |
 | hidden | boolean                      | 否   | 是否隐藏该组件                   |
-| color  | string                       | 否   | 进度条自定义颜色，未设置时跟随文字颜色 |
+| color  | string                       | 否   | 进度条自定义颜色，默认白色`#fff` |
 | column | number                       | 否   | 一行展示几列，2-4的范围，默认`2` |
 
 #### Slider 类型说明
@@ -348,20 +322,21 @@ docker-compose up -d remio-home
 
 ### 本地启动
 
-使用 Node.js 22.13 或更高版本，安装 `package.json` 中指定的 pnpm 11.22.0。Docker 构建也会读取这个版本。
+安装依赖
 
-```sh
-pnpm install --frozen-lockfile
+```js
+pnpm install // 需要先安装pnpm: https://pnpm.io/
+```
+
+本地启动
+
+```js
 pnpm dev
 ```
 
-项目使用 Next.js 16 和 React 19。配置页按需引入 HeroUI v2 组件，组件版本与 `@heroui/react@2.8.10` 对齐。新增组件时，在 `src/styles/tailwindcss.css` 的 `@source` 中加入对应的主题文件，以便 Tailwind CSS 4 生成样式。
+打包
 
-开发和构建命令使用 Webpack，以保留 `next-pwa` 的离线缓存和图标按需打包。Next.js 16 构建时不会自动执行 ESLint，发布前请分别运行以下命令。
-
-```sh
-pnpm lint
-pnpm test
+```js
 pnpm build
 ```
 

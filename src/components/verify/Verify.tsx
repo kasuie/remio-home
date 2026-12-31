@@ -1,93 +1,94 @@
+/*
+ * @Author: kasuie
+ * @Date: 2024-06-15 10:30:25
+ * @LastEditors: kasuie
+ * @LastEditTime: 2024-10-22 21:40:27
+ * @Description:
+ */
 "use client";
-
-import { Button } from "@heroui/button";
-import { Input } from "@heroui/input";
-import { EyeNone, EyeOpen, LockClosed } from "@kasuie/icon";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { FlipCard } from "../cards/FlipCard";
+import { Input } from "../ui/input/Input";
+import { Button } from "../ui/button/Button";
+import { useState } from "react";
 import { Encrypt } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import message from "../message";
+import { K, LockClosed } from "@kasuie/icon";
 import fetch from "@/lib/fetch";
 
-export function Verify() {
-  const [visible, setVisible] = useState(false);
+export const Verify = () => {
+  const [checkCode, setCheckCode] = useState<string>();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const router = useRouter();
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (loading) return;
-    const password = new FormData(event.currentTarget).get("password");
-    if (!password) return setError("请输入管理密码。");
+
+  const onSubmit = () => {
+    if (!checkCode) return message.warning("密码不能为空~");
     setLoading(true);
-    setError("");
-    try {
-      const res = await fetch.post("/api/verify", {
-        checkCode: Encrypt(password),
-      });
-      if (!res.success) return setError("密码不正确，请重新输入。");
-      router.replace("/config");
-      router.refresh();
-    } catch {
-      setError("暂时无法验证，请检查网络后重试。");
-    } finally {
-      setLoading(false);
-    }
+    fetch
+      .post("/api/verify", {
+        checkCode: Encrypt(checkCode),
+      })
+      .then((res) => {
+        if (res.success) {
+          message.success("操作成功");
+          router.refresh();
+        } else {
+          message.error("操作失败");
+        }
+      })
+      .catch((_) => message.error("操作失败！"))
+      .finally(() => setLoading(false));
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="editor-glass mx-4 my-6 w-full max-w-sm px-6 py-7 shadow-mio-link sm:px-8 sm:py-8"
+    <FlipCard
+      flip
+      className="flex-col gap-8 p-1 md:px-20 md:py-4"
+      contentClass="backdrop-blur-md"
+      warpClass="w-[96%] md:w-[750px] h-[350px]"
     >
-      <h1 className="flex items-center justify-center gap-2 text-xl font-semibold">
-        <LockClosed size={20} className="text-[var(--editor-accent)]" />
-        主页设置
-      </h1>
-      <p className="mb-6 mt-1 text-center text-sm leading-6 text-[var(--editor-secondary)]">
-        输入管理密码，继续编辑你的主页。
-      </p>
       <Input
-        name="password"
-        label="管理密码"
-        labelPlacement="outside-top"
-        autoComplete="current-password"
-        type={visible ? "text" : "password"}
-        variant="bordered"
-        isInvalid={!!error}
-        errorMessage={error}
-        onValueChange={() => setError("")}
-        classNames={{
-          input: "text-base text-white",
-          label: "text-sm font-medium text-white",
-          inputWrapper: "editor-field min-h-12",
-          errorMessage: "text-rose-200",
+        label="Password"
+        isClearable
+        radius="lg"
+        size="lg"
+        onValueChange={setCheckCode}
+        onKeyDown={({ key }) => {
+          if (key === "Enter") onSubmit()
         }}
-        endContent={
-          <button
-            type="button"
-            aria-label={visible ? "隐藏密码" : "显示密码"}
-            className="-mr-2 grid size-11 shrink-0 place-items-center text-white/75 hover:text-white"
-            onClick={() => setVisible(!visible)}
-          >
-            {visible ? <EyeNone size={18} /> : <EyeOpen size={18} />}
-          </button>
+        autoComplete="off"
+        type="password"
+        classNames={{
+          label: "!text-[hsl(var(--mio-primary)/1)]",
+          input: [
+            "bg-transparent",
+            "text-white/90",
+            "placeholder:text-white/70",
+            "group-data-[has-value=true]:text-white/90",
+          ],
+          clearButton: "text-white/70",
+          innerWrapper: "bg-transparent",
+          inputWrapper: [
+            "!bg-black/40",
+            "!hover:bg-black/70",
+            "!data-[hover=true]:bg-black/50",
+            "!group-data-[focus=true]:bg-black/40",
+            "!cursor-text",
+          ],
+        }}
+        placeholder="输入密码以继续..."
+        startContent={
+          <LockClosed className="pointer-events-none mb-[3px] flex-shrink-0 text-white/90" />
         }
       />
       <Button
-        isLoading={loading}
-        type="submit"
-        className="editor-action mt-5 h-12 w-full text-base"
+        loading={loading}
+        className="mt-8 rounded-2xl text-white"
+        onClick={onSubmit}
       >
-        进入设置
+        提交
       </Button>
-      <Link
-        className="mt-2 block py-2.5 text-center text-sm font-medium text-white/85 hover:underline"
-        href="/"
-      >
-        返回主页
-      </Link>
-    </form>
+    </FlipCard>
   );
-}
+};

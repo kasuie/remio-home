@@ -1,8 +1,0 @@
-# HeroUI 在安装时根据 React 版本选择对应的运行代码和类型声明。
-allowBuilds:
-  '@heroui/shared-utils': true
-
-# 只允许下列已发布的指定版本立即安装，其他版本仍按 pnpm 默认等待。
-minimumReleaseAgeExclude:
-  - '@kasuie/icon@0.1.0'
-  - '@kasuie/utils@0.1.1'

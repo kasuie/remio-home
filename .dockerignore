@@ -1,7 +1,0 @@
-.git
-.next
-node_modules
-.env*.local
-*.tsbuildinfo
-public/sw.js
-public/workbox-*.js

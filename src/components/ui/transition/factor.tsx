@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { forwardRef, memo } from "react";
+import { forwardRef, memo, useState } from "react";
 import { motion } from "framer-motion";
 import type {
   HTMLMotionProps,
@@ -16,9 +16,15 @@ import type {
   Target,
   TargetAndTransition,
 } from "framer-motion";
-import type { ForwardRefExoticComponent, RefAttributes } from "react";
+import type {
+  ForwardRefExoticComponent,
+  PropsWithChildren,
+  RefAttributes,
+} from "react";
 import type { BaseTransitionProps } from "./typings";
-import { rebound } from "./presets";
+
+// import { isHydrationEnded } from '~/components/common/HydrationEndDetector'
+import { microReboundPreset } from "@kasuie/utils";
 
 export interface TransitionViewParams {
   from?: Target;
@@ -30,7 +36,10 @@ export interface TransitionViewParams {
 export const createTransitionView = (params: TransitionViewParams) => {
   const { from, to, initial, preset } = params;
 
-  const TransitionView = forwardRef<HTMLElement, BaseTransitionProps>((props, ref) => {
+  const TransitionView = forwardRef<
+    HTMLElement,
+    PropsWithChildren<BaseTransitionProps>
+  >((props, ref) => {
     const {
       timeout = {},
       duration = 0.5,
@@ -48,8 +57,10 @@ export const createTransitionView = (params: TransitionViewParams) => {
       HTMLMotionProps<any> & RefAttributes<HTMLElement>
     >;
 
+    const [stableIsHydrationEnded] = useState(true);
+
     if (!animate) {
-      return <MotionComponent ref={ref} {...rest} />;
+      return <MotionComponent {...rest}>{props.children}</MotionComponent>
     }
 
     const motionProps: MotionProps = {
@@ -58,7 +69,7 @@ export const createTransitionView = (params: TransitionViewParams) => {
         ...to,
         transition: {
           duration,
-          ...(preset ?? rebound),
+          ...(preset || microReboundPreset),
           ...animation.enter,
           delay: enter / 1000,
         },
@@ -75,6 +86,11 @@ export const createTransitionView = (params: TransitionViewParams) => {
         } as TargetAndTransition["transition"],
       },
     };
+
+    // if (lcpOptimization && !stableIsHydrationEnded) {
+    //   motionProps.initial = to;
+    //   delete motionProps.animate;
+    // }
 
     return (
       <MotionComponent ref={ref} {...motionProps} {...rest}>

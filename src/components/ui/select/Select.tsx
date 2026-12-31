@@ -6,27 +6,20 @@
  * @Description: 
  */
 "use client";
-import {
-  Select as HeroSelect,
-  SelectItem,
-  type SelectProps as HeroSelectProps,
-} from "@heroui/select";
-import type { ItemsItem } from "@/lib/rules";
+import { Select as USelect, SelectItem as USelectItem, type SelectProps as USelectProps, type SelectItemProps } from "@nextui-org/select";
+import { ReactNode } from "react";
 
-type SelectProps = Omit<HeroSelectProps<ItemsItem>, "children">;
+interface SelectProps extends Omit<USelectProps, 'children'> {
+    children?: ReactNode[];
+}
 
-// 分组和表单的菜单都挂在 body 下，统一使用站点字体和深色玻璃底。
-export const Select = ({ classNames, ...props }: SelectProps) => (
-  <HeroSelect<ItemsItem>
-    {...props}
-    classNames={{
-      popoverContent:
-        "mio-fonts dark rounded-xl border border-white/15 bg-zinc-900/95 text-white shadow-lg backdrop-blur-lg [color-scheme:dark]",
-      listbox: "text-white [&_[role=option]]:min-h-11",
-      ...classNames,
-    }}
-  >
-    {/* HeroUI 用 key 对应 selectedKeys，显示名称变化时仍能选中原来的值。 */}
-    {(item) => <SelectItem key={item.value}>{item.label}</SelectItem>}
-  </HeroSelect>
-);
+export const Select = ({
+    children,
+    ...selectProps
+}: SelectProps) => {
+    return (
+        <USelect {...selectProps}>
+            {(item: any) => <USelectItem key={item?.value} value={item?.value}>{item?.label}</USelectItem>}
+        </USelect>
+    );
+};
